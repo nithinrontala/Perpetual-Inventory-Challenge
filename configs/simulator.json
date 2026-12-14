@@ -1,0 +1,16 @@
+{
+  "seed": 42,
+  "store_id": "STORE_0001",
+  "start_date": "2024-01-01",
+  "weeks": 2,
+  "sku_count": 20,
+  "material_gap_units": 2,
+  "material_gap_value": 10.0,
+  "theft_rate_multiplier": 1.0,
+  "spoilage_rate_multiplier": 1.0,
+  "receiving_error_probability": 0.05,
+  "mis_scan_probability": 0.015,
+  "dsd_receipt_probability": 0.025,
+  "misplaced_probability": 0.01,
+  "promotion_probability": 0.08
+}

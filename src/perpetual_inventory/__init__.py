@@ -1,0 +1,2 @@
+"""Perpetual inventory challenge prototype."""
+
