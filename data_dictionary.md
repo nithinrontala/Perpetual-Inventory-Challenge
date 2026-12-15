@@ -8,7 +8,7 @@ The simulator writes two CSVs:
 - `truth.csv`: latent variables and evaluation labels. Keep this out of model features.
 
 Join the files on `(store_id, sku_id, date)`. Rows represent one store-SKU-day. The bundled demo is intentionally small; it is not representative evidence.
-Panel dimensions, thresholds, seed, and event probabilities are set in `configs/simulator.json`; event probabilities can be set to zero for ablation tests. Category-specific demand and theft/spoilage propensities are currently prototype constants in the simulator.
+Panel dimensions, thresholds, seed, and event probabilities are set in `configs/simulator.json`; event probabilities can be set to zero for ablation tests. The current event settings were reduced to bring the fixed-seed, 104-week simulation's material-gap rate into the challenge's rough 3–8% SKU-day range; this is a simulation calibration target, not a rate estimated from retail data. Category-specific demand and theft/spoilage propensities are prototype constants in the simulator.
 
 ### `observed.csv`
 
@@ -59,3 +59,17 @@ Rows are written after close of each date. `book_on_hand_pre_count` and transact
 ## Current prototype limitations
 
 The demo demand process is synthetic. Category mapping, margin, aisle, count duration, weather, promotion, and event rates are simulated. The prototype does not yet model all returns/transfers or a real category mix of 1,600 SKUs. Replace these assumptions with a documented real-demand adapter and calibrated simulator before making performance claims.
+
+## Imported M5 panel
+
+`data/m5_ca1_daily.csv` is created from M5 `sales_train_validation.csv` by the import command. It contains one row per selected SKU-day:
+
+| Column | Type | Meaning | Limitation |
+|---|---|---|---|
+| `store_id` | string | M5 store, such as `CA_1` | Public dataset identifier |
+| `sku_id` | string | M5 item identifier | Not the challenge's simulated SKU |
+| `category` | string | M5 `cat_id` | M5 has three broad categories, not the challenge's ten |
+| `date` | ISO date | Date reconstructed from M5 day index | Daily |
+| `sales_units` | integer | Recorded unit sales in M5 | Not verified unconstrained demand; no availability/on-hand field |
+
+The importer selects a deterministic, category-stratified SKU sample. This mapping must not be presented as real challenge category or inventory-gap labels.

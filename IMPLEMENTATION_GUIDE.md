@@ -167,6 +167,10 @@ This is a time-box, not a reason to fake completeness. If behind, cut optional m
 
 The initial Day 1 foundation is in place: [PROBLEM.md](./PROBLEM.md) defines the prediction target, decision, economics, assumptions, and evaluation limits; [data_dictionary.md](./data_dictionary.md) documents the separated observed/truth schema; and a seeded, configurable, streaming simulator plus focused tests generate a small synthetic demo. It is not yet a real-demand panel or a calibrated model. Next, validate the simulator's event rates and inventory transitions, then add a public-demand adapter before treating its outputs as representative.
 
+### Day 2 checkpoint
+
+The M5 import path and standard-library sales EDA/rolling one-step baseline are implemented. The downloaded M5 panel and [EDA report](./reports/day2_m5_eda.md) cover 1,600 CA_1 SKUs over 728 days; the raw dataset and generated panel remain untracked. [DAY_2_NOTES.md](./DAY_2_NOTES.md) records measured category results and separates sales forecasts from latent demand. The 1,600-SKU/104-week simulator-only diagnostic is in [reports/day2_simulation.md](./reports/day2_simulation.md); an initial 34.31% material-gap rate was reduced to 6.88% in a challenge-calibrated scenario (not retail-estimated). Calendar/price features and the required strong LightGBM baseline remain follow-up work, as does a deployable censor-aware model.
+
 ## Tests and acceptance checks
 
 - **Simulator:** same seed gives same output; inventory state transitions balance; impossible negative true stock is handled explicitly; disabling a mechanism removes its effect.
