@@ -2,3 +2,5 @@ __pycache__/
 *.py[cod]
 .venv/
 data/generated/
+data/m5_*.csv
+m5-forecasting-accuracy/

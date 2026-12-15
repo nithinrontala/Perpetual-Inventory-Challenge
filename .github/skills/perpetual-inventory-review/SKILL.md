@@ -56,6 +56,8 @@ Do not claim an optimizer defect when the optimizer has not yet been implemented
 - Check deterministic seeding, config validation, error reporting, output schemas, data volume/memory behavior, and reproducible commands.
 - Check whether tests cover behavior and important edge cases rather than only implementation details.
 - Check public interfaces, backwards compatibility, dependencies, and documentation affected by the change.
+- Check readability for a teammate new to the repository: names should explain domain intent, control flow should be easy to follow, and algorithms/data structures should not be more clever than the problem requires.
+- Treat unnecessary custom algorithms, indirection, duplication, deeply nested logic, and unexplained domain assumptions as maintainability concerns only when you can identify a concrete cost and recommend a simpler equivalent. Do not confuse personal style preferences with defects.
 - Prefer concrete failure modes over speculative concerns.
 
 ## Finding threshold and severity

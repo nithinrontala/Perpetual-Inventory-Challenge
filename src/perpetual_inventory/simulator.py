@@ -82,12 +82,12 @@ class SimulationConfig:
     sku_count: int = 20
     material_gap_units: int = 2
     material_gap_value: float = 10.0
-    theft_rate_multiplier: float = 1.0
-    spoilage_rate_multiplier: float = 1.0
-    receiving_error_probability: float = 0.05
-    mis_scan_probability: float = 0.015
-    dsd_receipt_probability: float = 0.025
-    misplaced_probability: float = 0.01
+    theft_rate_multiplier: float = 0.15
+    spoilage_rate_multiplier: float = 0.15
+    receiving_error_probability: float = 0.008
+    mis_scan_probability: float = 0.003
+    dsd_receipt_probability: float = 0.003
+    misplaced_probability: float = 0.003
     promotion_probability: float = 0.08
 
     def __post_init__(self) -> None:

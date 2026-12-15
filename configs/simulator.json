@@ -6,11 +6,11 @@
   "sku_count": 20,
   "material_gap_units": 2,
   "material_gap_value": 10.0,
-  "theft_rate_multiplier": 1.0,
-  "spoilage_rate_multiplier": 1.0,
-  "receiving_error_probability": 0.05,
-  "mis_scan_probability": 0.015,
-  "dsd_receipt_probability": 0.025,
-  "misplaced_probability": 0.01,
+  "theft_rate_multiplier": 0.15,
+  "spoilage_rate_multiplier": 0.15,
+  "receiving_error_probability": 0.008,
+  "mis_scan_probability": 0.003,
+  "dsd_receipt_probability": 0.003,
+  "misplaced_probability": 0.003,
   "promotion_probability": 0.08
 }

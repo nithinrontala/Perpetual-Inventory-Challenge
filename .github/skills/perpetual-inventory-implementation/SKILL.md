@@ -22,7 +22,10 @@ Use this sequence for each implementation task:
 ## Code and repository conventions
 
 - Follow the style and structure of nearby code. Use Python 3.10+ syntax, four-space indentation, explicit names, and type annotations for public functions and non-obvious data structures. Do not introduce a formatter, linter, or dependency unless requested or needed.
-- Keep modules focused and functions small enough to test. Prefer direct, simple functions over unnecessary classes, frameworks, generic abstractions, or premature extensibility.
+- Optimize for a teammate who is new to this codebase: prefer familiar standard-library patterns, explicit control flow, and descriptive domain names over clever or compressed code.
+- Use the simplest algorithm that meets the measured need. Avoid custom data structures, nested conditionals, abstractions, and dependencies unless they materially improve correctness or performance; if using a non-obvious algorithm, explain its purpose briefly and test its behavior.
+- Keep modules focused and functions small enough to test. Prefer direct, simple functions over unnecessary classes, frameworks, generic abstractions, or premature extensibility. Do not split code into helpers that only rename a single obvious expression.
+- Keep comments limited to non-obvious intent or domain constraints. Remove dead code and avoid comments that merely repeat what the next line says.
 - Make data contracts explicit: validate configuration and required inputs at boundaries; keep output column names/types documented; surface invalid input with actionable errors. Do not silently substitute defaults for malformed data.
 - Keep randomness local and reproducible: use the configured seeded RNG, never module-global random state. Tests must not depend on execution order or wall-clock time.
 - Preserve compatibility for existing command-line arguments and output schemas unless the request explicitly changes them. If a schema must change, update its producer, consumers, tests, and [data_dictionary.md](../../../data_dictionary.md) together.
