@@ -171,6 +171,10 @@ The initial Day 1 foundation is in place: [PROBLEM.md](./PROBLEM.md) defines the
 
 The M5 import path and standard-library sales EDA/rolling one-step baseline are implemented. The downloaded M5 panel and [EDA report](./reports/day2_m5_eda.md) cover 1,600 CA_1 SKUs over 728 days; the raw dataset and generated panel remain untracked. [DAY_2_NOTES.md](./DAY_2_NOTES.md) records measured category results and separates sales forecasts from latent demand. The 1,600-SKU/104-week simulator-only diagnostic is in [reports/day2_simulation.md](./reports/day2_simulation.md); an initial 34.31% material-gap rate was reduced to 6.88% in a challenge-calibrated scenario (not retail-estimated). Calendar/price features and the required strong LightGBM baseline remain follow-up work, as does a deployable censor-aware model.
 
+### Day 3 checkpoint
+
+The initial one-day-ahead gap-risk baseline is implemented in [src/perpetual_inventory/gap_model.py](./src/perpetual_inventory/gap_model.py). It trains a standard-library logistic classifier on earlier count-observed simulator labels, compares it with simple ranking heuristics, and evaluates the later holdout separately on count-observed labels and full simulator truth. Predictors use only information through the previous day's close and exclude target-day count adjustments, post-count book balances, and all truth-only fields. [DAY_3_NOTES.md](./DAY_3_NOTES.md) explains the MNAR and synthetic-evaluation limits; [reports/day3_gap_model.md](./reports/day3_gap_model.md) contains the reproducible run's metrics. M5 cannot validate inventory-gap predictions because it has no gap or availability labels. LightGBM/CatBoost, DLinear, TFT, signed-gap estimation, representative calibration, and the M5 price/calendar sales model remain unimplemented.
+
 ## Tests and acceptance checks
 
 - **Simulator:** same seed gives same output; inventory state transitions balance; impossible negative true stock is handled explicitly; disabling a mechanism removes its effect.
