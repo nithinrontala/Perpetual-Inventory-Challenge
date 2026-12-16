@@ -175,6 +175,10 @@ The M5 import path and standard-library sales EDA/rolling one-step baseline are 
 
 The initial one-day-ahead gap-risk baseline is implemented in [src/perpetual_inventory/gap_model.py](./src/perpetual_inventory/gap_model.py). It trains a standard-library logistic classifier on earlier count-observed simulator labels, compares it with simple ranking heuristics, and evaluates the later holdout separately on count-observed labels and full simulator truth. Predictors use only information through the previous day's close and exclude target-day count adjustments, post-count book balances, and all truth-only fields. [DAY_3_NOTES.md](./DAY_3_NOTES.md) explains the MNAR and synthetic-evaluation limits; [reports/day3_gap_model.md](./reports/day3_gap_model.md) contains the reproducible run's metrics. M5 cannot validate inventory-gap predictions because it has no gap or availability labels. LightGBM/CatBoost, DLinear, TFT, signed-gap estimation, representative calibration, and the M5 price/calendar sales model remain unimplemented.
 
+### Day 4 checkpoint
+
+The initial value model and seven-day planner are implemented in [src/perpetual_inventory/value_model.py](./src/perpetual_inventory/value_model.py) and [src/perpetual_inventory/count_optimizer.py](./src/perpetual_inventory/count_optimizer.py). They compare random, ABC, probability-ranked, net-value-ranked, marginal-greedy, CP-SAT, and HiGHS MILP plans with shared capacity, aisle setup, no-repeat, and compliance constraints. The gross-value assumptions and missing associate-level scheduling are documented in [DAY_4_NOTES.md](./DAY_4_NOTES.md); the generated plan and solver comparison are in [reports/day4_optimizer.md](./reports/day4_optimizer.md) and [reports/day4_count_plan.csv](./reports/day4_count_plan.csv). This is synthetic and assumption-driven, not measured ROI. The greedy method has no submodular guarantee.
+
 ## Tests and acceptance checks
 
 - **Simulator:** same seed gives same output; inventory state transitions balance; impossible negative true stock is handled explicitly; disabling a mechanism removes its effect.

@@ -105,6 +105,7 @@ class GapModelTimingTests(unittest.TestCase):
                     "sku_id": "SKU_0001",
                     "date": (date(2024, 1, 1) + timedelta(days=day_index)).isoformat(),
                     "category": "Fresh Produce",
+                    "aisle_id": "A01",
                     "abc_class": "A",
                     "unit_price": 2.5,
                     "unit_margin": 0.75,
@@ -146,6 +147,9 @@ class GapModelTimingTests(unittest.TestCase):
         self.assertEqual(result.test_oracle_rows, 2)
         self.assertEqual(result.test_count_label_rows, 2)
         self.assertEqual(result.test_start, "2024-01-06")
+        self.assertEqual(result.planning_date, "2024-01-08")
+        self.assertEqual(len(result.planning_candidates), 1)
+        self.assertEqual(result.planning_candidates[0].days_since_last_count, 1)
 
 
 if __name__ == "__main__":

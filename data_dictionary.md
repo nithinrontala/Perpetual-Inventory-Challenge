@@ -58,6 +58,24 @@ Rows are written after close of each date. `book_on_hand_pre_count` and transact
 
 The Day 3 gap-risk baseline predicts the next day's pre-count label from the preceding day's close. Its features use that prior day's pre-count book balance, recorded sales and receipts, item metadata, trailing sales, zero streak, and earlier count history. It does not use target-day observations, `cycle_count_event`, the target row's count adjustment, `book_on_hand_end`, or any truth-file column as a predictor. Training uses `gap_label_at_count` only where a count occurred; `material_gap_oracle` is reserved for separate simulator evaluation.
 
+## Day 4 count-plan output
+
+`reports/day4_count_plan.csv` is the selected seven-day schedule. Each row is one planned SKU count:
+
+| Column | Meaning |
+|---|---|
+| `date` | Scheduled plan date |
+| `sku_id`, `aisle_id`, `category`, `abc_class` | Simulated item and location metadata |
+| `gap_probability` | Day 3 model probability, held constant as the item's risk input for the plan |
+| `expected_gross_benefit` | Assumption-driven expected phantom-gap margin protected |
+| `item_labour_cost` | Count minutes multiplied by the configured loaded labour rate |
+| `net_item_value` | Expected gross benefit less item labour cost; setup labour is accounted separately |
+| `count_minutes` | Simulated item count duration |
+| `days_since_last_count` | Age at the start of the planning horizon |
+| `compliance_required` | Whether the item must be counted within the seven-day horizon to meet the 90-day interval |
+
+This is a simulated decision artifact. It is not a store-issued plan, has no associate assignment, and its dollar estimates are not measured retailer ROI.
+
 ## Current prototype limitations
 
 The demo demand process is synthetic. Category mapping, margin, aisle, count duration, weather, promotion, and event rates are simulated. The prototype does not yet model all returns/transfers or a real category mix of 1,600 SKUs. Replace these assumptions with a documented real-demand adapter and calibrated simulator before making performance claims.
