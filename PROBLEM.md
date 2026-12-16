@@ -38,6 +38,8 @@ M_{i,t}=1\quad\text{iff}\quad |G_{i,t}|\ge 2
 
 The two-unit and ten-dollar cutoffs are **initial operating assumptions**, not industry facts. Sensitivity runs must vary them. Alongside \(p\), estimate signed gap magnitude (at least a conditional mean; quantiles are preferred) so that positive and negative discrepancies are not treated as economically identical. Prediction and action are distinct: a high probability alone does not guarantee that counting is worthwhile.
 
+The initial Day 3 classifier implements only the one-day-ahead material-gap probability. It does not yet estimate signed magnitude or the full 1–14 day horizon set.
+
 ### Decisions and constraints
 
 The decision is a seven-day count schedule, not a probability ranking. The target operating envelope is three count-capable associates and 240 usable minutes per store per day. Each item takes 0.8–3.5 minutes depending on its attributes; visiting an aisle consumes four setup minutes once per aisle per day. Each SKU must be counted at least once within 90 days. The simulator prototype uses simplified associate availability; the optimizer must represent the full daily capacity and aisle setup explicitly.

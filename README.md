@@ -1,11 +1,11 @@
 # Perpetual Inventory Challenge
 
-Day-one implementation of the perpetual inventory challenge: a formal problem statement and a small, seeded simulator. This first demo uses synthetic demand; it is not model or ROI evidence.
+Day 3 implementation of the perpetual inventory challenge: a formal problem statement, seeded inventory simulator, M5 sales analysis, and an initial gap-risk model baseline. Simulator model results are synthetic evidence only, not retail performance or ROI evidence.
 
 ## Requirements
 
 - Python 3.10+
-- No third-party packages for the Day 1 simulator
+- The current simulator, analysis, and baseline commands use only the Python standard library.
 
 ## Generate the demo data
 
@@ -52,6 +52,18 @@ PYTHONPATH=src python3 -m perpetual_inventory.analyze_simulation \
   --output reports/day2_simulation.md --seed 42 --weeks 104 --skus 1600
 ```
 
+## Day 3: simulated gap-risk baseline
+
+Train a standard-library logistic-regression baseline using only earlier labels from simulated cycle counts, then compare it with simple ranking heuristics on a later holdout:
+
+```bash
+PYTHONPATH=src python3 -m perpetual_inventory.analyze_gaps \
+  --output reports/day3_gap_model.md --seed 42 --weeks 104 --skus 1600 \
+  --test-days 28 --top-k 250
+```
+
+The model forecasts next-day gaps from the preceding day's close. The report keeps full-population simulator-oracle results separate from labels observed at simulated counts, which follow a selective ABC schedule. Features exclude simulator truth, target-day observations, the target-day count adjustment, and post-count book balance. Read [DAY_3_NOTES.md](DAY_3_NOTES.md) and [reports/day3_gap_model.md](reports/day3_gap_model.md) for the method and measured results. M5 has no inventory-gap labels, so it is not used to train or validate this gap model.
+
 ## Run the tests
 
 ```bash
@@ -65,4 +77,4 @@ See [PROBLEM.md](PROBLEM.md) for target, objective, assumptions, and evaluation 
 - [Implementation skill](.github/skills/perpetual-inventory-implementation/SKILL.md): implement project changes with senior-engineer discipline and preserve domain invariants.
 - [Review skill](.github/skills/perpetual-inventory-review/SKILL.md): perform an evidence-based, read-only review against project-specific statistical, economic, and engineering standards.
 
-See [DAY_2_NOTES.md](DAY_2_NOTES.md) for the statistical answers and Day 2 status.
+See [DAY_2_NOTES.md](DAY_2_NOTES.md) for Day 2 statistical work and [DAY_3_NOTES.md](DAY_3_NOTES.md) for Day 3 status and limitations.

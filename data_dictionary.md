@@ -56,6 +56,8 @@ Panel dimensions, thresholds, seed, and event probabilities are set in `configs/
 
 Rows are written after close of each date. `book_on_hand_pre_count` and transaction fields for date `t` may be used to score dates after `t`; they must not be treated as known before those transactions occur. A count-event row contains both the pre-count state and post-count adjustment. For a pre-count prediction, do not train on the same row's count adjustment or post-count book value.
 
+The Day 3 gap-risk baseline predicts the next day's pre-count label from the preceding day's close. Its features use that prior day's pre-count book balance, recorded sales and receipts, item metadata, trailing sales, zero streak, and earlier count history. It does not use target-day observations, `cycle_count_event`, the target row's count adjustment, `book_on_hand_end`, or any truth-file column as a predictor. Training uses `gap_label_at_count` only where a count occurred; `material_gap_oracle` is reserved for separate simulator evaluation.
+
 ## Current prototype limitations
 
 The demo demand process is synthetic. Category mapping, margin, aisle, count duration, weather, promotion, and event rates are simulated. The prototype does not yet model all returns/transfers or a real category mix of 1,600 SKUs. Replace these assumptions with a documented real-demand adapter and calibrated simulator before making performance claims.
