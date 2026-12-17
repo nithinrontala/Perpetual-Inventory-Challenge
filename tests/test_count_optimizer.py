@@ -2,6 +2,7 @@ import importlib.util
 import unittest
 
 from perpetual_inventory.count_optimizer import (
+    build_compliance_plan,
     build_greedy_plan,
     build_ranked_plan,
     solve_cp_sat,
@@ -95,6 +96,15 @@ class GreedyPlanTests(unittest.TestCase):
             _item("SAME_AISLE", "A", 3.0, 3.0),
             _item("OTHER_AISLE", "B", 3.0, 2.0),
         ]
+
+    def test_compliance_plan_contains_no_discretionary_counts(self):
+        plan = build_compliance_plan(self.items, self.assumptions)
+
+        self.assertEqual(plan.method, "Compliance only")
+        self.assertEqual(plan.status, "FEASIBLE")
+        self.assertEqual(plan.selected, (("DUE", 0),))
+        self.assertEqual(plan.required_items, 1)
+        self.assertEqual(plan.required_items_selected, 1)
 
     def test_greedy_plan_respects_capacity_setup_and_compliance(self):
         plan = build_greedy_plan(self.items, self.assumptions)

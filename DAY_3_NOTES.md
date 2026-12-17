@@ -25,7 +25,7 @@ From the repository root:
 
 ```bash
 PYTHONPATH=src python3 -m perpetual_inventory.analyze_gaps \
-  --output reports/day3_gap_model.md --seed 42 --weeks 104 --skus 1600 \
+  --output reports/day3_gap_model.md --seed 42 --days 730 --skus 1600 \
   --test-days 28 --top-k 250
 PYTHONPATH=src python3 -m unittest discover -s tests -v
 ```

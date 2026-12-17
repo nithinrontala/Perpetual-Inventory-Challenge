@@ -2,8 +2,9 @@
 
 ## What is implemented
 
-The Day 4 command uses the Day 3 logistic model to score each SKU for the day after the simulated history ends. It assigns a single probability to each candidate for the full planning week, estimates an expected count value, and compares feasible seven-day schedules from:
+The Day 4 command uses the Day 3 logistic model to score each SKU for the day after the simulated history ends. It assigns a single probability to each candidate for the full planning week, estimates an expected count value, reports a zero-action reference (infeasible when compliance counts are due), and compares feasible seven-day schedules from:
 
+- compliance-only counts;
 - seeded random ranking;
 - simulated ABC rotation;
 - top material-gap probability;
@@ -26,7 +27,9 @@ Defaults are a 50% phantom share, 70% count recovery, 3.5 impact days, and $0.35
 
 The report includes one-at-a-time HiGHS sensitivity runs for impact duration (3.5/14/30 days), phantom share (25%/50%/75%), and recovery probability (40%/70%/100%). Counts that are required for compliance are separated from discretionary counts, so the reader can see whether the plan changes when assumptions change.
 
-For the seeded default run, the selected optimal plan contains 81 counts (66 compliance-required and 15 discretionary) and has an assumption-driven net expected value of -$62.91. Increasing only the assumed impact duration to 14 days changes the MILP plan to 524 counts (458 discretionary) and +$207.93. This large swing is evidence that the value estimate is dominated by an unmeasured persistence assumption; it is not evidence that the retailer would earn either amount.
+For the seeded default 730-day run after the expanded simulator mechanisms, the selected schedule contains 149 counts (70 compliance-required and 79 discretionary) and has an assumption-driven net expected value of -$15.55. The HiGHS MILP is optimal and beats the best practical heuristic in this run (top expected item net value at -$20.85) by $5.30. Increasing only the assumed impact duration to 14 days changes the MILP plan to 791 counts (721 discretionary) and +$759.65. This large swing is evidence that the value estimate is dominated by an unmeasured persistence assumption; it is not evidence that the retailer would earn either amount.
+
+The no-count reference is $0 but violates the 90-day compliance floor for 70 items, so it is not a feasible operating plan. The feasible compliance-only plan has 70 counts and estimated net value of -$39.24. The selected schedule is $23.69 higher than that reference. CP-SAT returned a feasible, time-limited incumbent on the base run; HiGHS reported optimality. These are assumption-driven simulator results, not business performance.
 
 The assumptions intentionally produce a conservative, incomplete value model: ghost-shortage benefits are omitted; the same one-day gap probability is held constant throughout the week; future promotions, receipts, and risk changes are not forecast; and recovery is not category-specific. A model that predicts signed gap probability and expected magnitude, better persistence estimates, and sensitivity runs are needed before interpreting the dollars as business value.
 
@@ -45,7 +48,7 @@ python3 -m venv .venv
 .venv/bin/python -m pip install -r requirements-optimization.txt
 PYTHONPATH=src .venv/bin/python -m perpetual_inventory.optimize_counts \
   --output reports/day4_optimizer.md --plan-csv reports/day4_count_plan.csv \
-  --seed 42 --weeks 104 --skus 1600 --test-days 28 --solver-time-limit 30
+  --seed 42 --days 730 --skus 1600 --test-days 28 --solver-time-limit 30
 PYTHONPATH=src .venv/bin/python -m unittest discover -s tests -v
 ```
 

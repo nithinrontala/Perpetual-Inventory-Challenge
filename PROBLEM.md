@@ -44,6 +44,8 @@ The initial Day 3 classifier implements only the one-day-ahead material-gap prob
 
 The decision is a seven-day count schedule, not a probability ranking. The target operating envelope is three count-capable associates and 240 usable minutes per store per day. Each item takes 0.8–3.5 minutes depending on its attributes; visiting an aisle consumes four setup minutes once per aisle per day. Each SKU must be counted at least once within 90 days. The simulator prototype uses simplified associate availability; the optimizer must represent the full daily capacity and aisle setup explicitly.
 
+For the current prototype, daily aggregate capacity, aisle setup time, at-most-once counting within the horizon, and counts due before the 90-day deadline are **hard constraints**. There are no soft penalties or slack variables. Associate/day availability, skill matching, workload balance, and category coverage are not yet represented because the required workforce inputs are unavailable; they must not be implied by satisfying the 240-minute aggregate cap.
+
 ### Economic objective
 
 For SKU \(i\) and day \(d\), define gross expected count benefit as:
@@ -78,6 +80,8 @@ Initial value-tree inputs for experiments are assumptions to replace with source
 
 The first simulator does not yet identify all these effects. They are explicit placeholders for the value model, not claims about observed retailer economics. Report which outputs change materially when they move.
 
+The prototype's primary economic path is phantom inventory suppressing replenishment and causing an unknown out-of-stock. The simplified simulator makes replenishment suppression deterministic conditional on its trigger rule; demand-at-risk, recovery, persistence, and margin inputs remain synthetic or assumed. Substitution and basket-abandonment assumptions are documented but are not separately multiplied into the current value model. Ghost-shortage, spoilage/markdown, trip-loss, and wasted-pick effects have no defensible coefficient in the available data and are excluded rather than presented as estimated benefits. This means the value tree is intentionally incomplete.
+
 ### Day 4 prototype objective
 
 The current count-value baseline has only a probability of a material gap, not its sign or magnitude. For an explicit first scenario, estimate phantom-gap benefit as:
@@ -99,6 +103,10 @@ where \(s_{phantom}=0.5\) is the assumed share of material gaps that are phantom
 
 The initial offline work can measure model and decision metrics against simulator truth. It cannot establish incremental sales or causal business impact.
 
+### Baseline interpretation
+
+The comparison set includes seeded random, ABC rotation, probability-ranked, expected-net-value-ranked, marginal greedy, CP-SAT, and HiGHS MILP plans. A **do-nothing** reference has $0 count value and no labour, but is infeasible whenever a SKU is due for the 90-day compliance floor. Compare feasible methods with a **compliance-only** plan (count due items and no discretionary items), then report the do-nothing reference separately with its compliance violation; do not describe an infeasible reference as a policy recommendation. The current base-scenario plan must not be claimed to beat these baselines when reported net values tie.
+
 ## Evaluation and identification limits
 
 Physical truth is normally observed only when an item is counted. Historic counts follow a legacy ABC policy, so labels are missing-not-at-random. Train using only count-observed labels and observable features; keep simulator truth in a separate evaluation artifact. Report both count-observed performance and oracle performance on held-out simulated days. Do not mix the two.
@@ -107,16 +115,18 @@ A count changes the system by revealing a discrepancy and allowing a book adjust
 
 ## Assumptions register
 
-| Assumption | Status | How to test or replace |
-|---|---|---|
-| Daily demand can be grounded in a public retail panel | Unverified until a dataset is loaded | Use M5 or Favorita and compare demand intermittency and seasonality |
-| Ten challenge categories can be mapped to public item data | Simplifying assumption | Label mapped categories as synthetic metadata |
-| The unit/day gap target predicts count value | Design hypothesis | Compare against signed regression/state-estimation alternatives |
-| Counts resolve a category-dependent fraction of issues | Unverified | Sensitivity analysis, then field measurement |
-| Gap persistence and replenishment response can be estimated | Unverified | Simulate first; instrument receipts, adjustments, and shelf availability |
-| Count selection is historically biased | Explicit simulation condition | Compare legacy-policy labels with fully observed simulator truth |
-| The one-store plan generalizes to a chain | Not assumed | Address through scale design and staged rollout, not extrapolated claims |
+The assignment tags each assumption as **verifiable** (checkable from available data or controlled tests), **unverifiable** (requires future instrumentation or evidence), or **deliberately simplifying** (a scope choice, not a factual claim).
+
+| Assumption | Assignment tag | Current evidence/status | How to test or replace |
+|---|---|---|---|
+| Daily demand can be grounded in a public retail panel | Verifiable in part | Optional M5-backed mode injects post-warmup M5 observed sales as a demand-path proxy; availability is unobserved | Compare generated sequences with M5 and avoid interpreting the proxy as uncensored demand |
+| Ten challenge categories can be mapped to public item data | Deliberately simplifying | M5 has three broad categories; challenge categories are synthetic metadata | Keep mappings explicit and do not call them ground truth |
+| The unit/day gap target predicts count value | Deliberately simplifying for the baseline | One-day material-gap probability only; no signed gap or magnitude model | Compare with signed regression and state-estimation alternatives on the same holdout |
+| Counts resolve a category-dependent fraction of issues | Unverifiable with current data | Single assumed 70% recovery rate | Measure through audited counts and follow-up outcomes; then test sensitivity by category |
+| Gap persistence and replenishment response can be estimated | Unverifiable with current data | Single assumed 3.5-day impact; response is not estimated | Instrument receipts, adjustments, availability, and time to recovery |
+| Count selection is historically biased | Verifiable in this simulation; real policy not audited | Simulator count labels use a selective ABC-like schedule | Compare selected labels with simulator truth; audit retailer policy and preserve exploration |
+| The one-store plan generalizes to a chain | Unverifiable; deliberately not claimed | Scale document is a design estimate only | Validate on multiple stores and a controlled rollout before extrapolating |
 
 ## Day-one prototype boundary
 
-The current simulator is deterministic for a fixed seed and creates observable and truth files separately. It uses synthetic demand rather than M5/Favorita. It includes simplified theft, receiving discrepancies, spoilage, POS mis-scan, off-system DSD receipts, misplaced stock, and ABC-like count labels. The remaining return/transfer mechanisms, a full category-specific 1,600-SKU configuration, real demand adapter, model, value calculator, and optimizer are follow-on work. No accuracy or ROI claims should be made from the small demo.
+The current simulator is deterministic for a fixed seed and creates observable and truth files separately. It supports synthetic demand and an optional M5 observed-sales proxy with a pre-simulation warm-up prior; this does not establish uncensored M5 demand. It includes compound theft, receiving discrepancies, spoilage, produce-heavy POS mis-scan/wrong-PLU signals, off-system DSD receipts, misplaced stock, return/transfer/e-commerce errors, negative-on-hand/forced-zero events, ad/display/calendar fields, HBA shrink and receiving regimes, and ABC-like count labels. These remain simplified mechanisms, not retailer-calibrated workflows. No accuracy or ROI claims should be made from the small demo.

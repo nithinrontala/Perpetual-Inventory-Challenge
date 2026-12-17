@@ -1,6 +1,6 @@
 # Perpetual Inventory Challenge
 
-Day 3 implementation of the perpetual inventory challenge: a formal problem statement, seeded inventory simulator, M5 sales analysis, and an initial gap-risk model baseline. Simulator model results are synthetic evidence only, not retail performance or ROI evidence.
+A reproducible, single-store prototype for the perpetual inventory challenge: formal problem definition, seeded inventory simulator, M5 sales analysis, gap-risk baseline, count-value assumptions, seven-day optimizer, and local reviewer dashboard. Gap-model results are synthetic evidence only; financial estimates are assumption-driven, not retailer performance or ROI evidence.
 
 ## Requirements
 
@@ -16,7 +16,7 @@ PYTHONPATH=src python3 -m perpetual_inventory.generate --output-dir data/demo --
 ```
 
 This writes `observed.csv` and `truth.csv`. The same arguments and seed reproduce the same rows. The files are intentionally split: use `observed.csv` for model inputs and `truth.csv` only for simulated labels and evaluation.
-Default event rates and the initial panel size live in `configs/simulator.json`; command-line values override seed, weeks, and SKU count. Event-rate multipliers/probabilities can be set to zero for simulator ablations.
+Default event rates, regime changes, and the initial panel size live in `configs/simulator.json`; command-line values override seed, weeks, and SKU count. Event-rate multipliers/probabilities can be set to zero for simulator ablations. The simulator includes compound theft, receiving errors, returns, transfers, e-commerce picks, spoilage, misplaced stock, POS mis-scans, off-system DSD receipts, forced zero-outs, and ABC-selected count labels; see [data_dictionary.md](data_dictionary.md) for what is observed versus simulator truth.
 
 ## Import and analyze M5 sales
 
@@ -43,13 +43,29 @@ PYTHONPATH=src .venv/bin/python -m perpetual_inventory.analyze_m5 \
 
 The download uses the KaggleHub competition API and your authenticated Kaggle account. If KaggleHub reports `User is not authenticated`, configure KaggleHub authentication locally and rerun; do not paste credentials into the repository or chat. Manual download and `--sales-csv` do not require KaggleHub.
 
-M5 provides observed sales, not inventory availability or verified uncensored demand. Its output supports sales EDA and sales forecasting only; see [DAY_2_NOTES.md](DAY_2_NOTES.md) for the censoring boundary and statistical interpretation.
+M5 provides observed sales, not inventory availability or verified uncensored demand. M5 EDA and forecasting therefore describe observed sales only. The optional simulator input described next is a controlled proxy scenario, not a way to infer M5 stockouts; see [DAY_2_NOTES.md](DAY_2_NOTES.md) for the censoring boundary and statistical interpretation.
+
+The simulator can also use M5 as a controlled demand-path input. It calculates each SKU's demand prior from a separate 365-day warm-up and simulates from the following dates, retaining the source date and source category for provenance:
+
+```bash
+PYTHONPATH=src python3 -m perpetual_inventory.generate \
+  --output-dir data/m5_sim --days 730 --skus 1600 \
+  --demand-source-csv m5-forecasting-accuracy/sales_train_validation.csv \
+  --demand-source-store CA_1 --demand-warmup-days 365
+PYTHONPATH=src python3 -m perpetual_inventory.analyze_gaps \
+  --output reports/day3_gap_model_m5_proxy.md --days 730 --skus 1600 \
+  --demand-source-csv m5-forecasting-accuracy/sales_train_validation.csv \
+  --demand-source-store CA_1 --demand-warmup-days 365 \
+  --test-days 28 --top-k 250
+```
+
+In this scenario the M5 observed sales are a proxy input, not verified latent demand; the simulator overlays its own inventory availability and event mechanisms. Results remain controlled simulation evidence and must not be reported as M5 stockout labels or real-store gap performance. The source date is provenance, while simulator dates and other category/price features remain synthetic. See [data_dictionary.md](data_dictionary.md) for the field-level contract.
 
 For a synthetic censoring diagnostic (uses latent truth as an oracle, not real-world evidence):
 
 ```bash
 PYTHONPATH=src python3 -m perpetual_inventory.analyze_simulation \
-  --output reports/day2_simulation.md --seed 42 --weeks 104 --skus 1600
+  --output reports/day2_simulation.md --seed 42 --days 730 --skus 1600
 ```
 
 ## Day 3: simulated gap-risk baseline
@@ -58,7 +74,7 @@ Train a standard-library logistic-regression baseline using only earlier labels 
 
 ```bash
 PYTHONPATH=src python3 -m perpetual_inventory.analyze_gaps \
-  --output reports/day3_gap_model.md --seed 42 --weeks 104 --skus 1600 \
+  --output reports/day3_gap_model.md --seed 42 --days 730 --skus 1600 \
   --test-days 28 --top-k 250
 ```
 
@@ -73,10 +89,10 @@ python3 -m venv .venv
 .venv/bin/python -m pip install -r requirements-optimization.txt
 PYTHONPATH=src .venv/bin/python -m perpetual_inventory.optimize_counts \
   --output reports/day4_optimizer.md --plan-csv reports/day4_count_plan.csv \
-  --seed 42 --weeks 104 --skus 1600 --test-days 28 --solver-time-limit 30
+  --seed 42 --days 730 --skus 1600 --test-days 28 --solver-time-limit 30
 ```
 
-The command estimates item value from the Day 3 model risk, documents its economic assumptions, reserves compliance counts, and compares ranked baselines, marginal greedy, OR-Tools CP-SAT, and SciPy/HiGHS MILP under the same capacity and aisle-setup constraints. See [DAY_4_NOTES.md](DAY_4_NOTES.md) for assumptions and limitations. These are synthetic planning estimates, not measured ROI or an associate-level schedule.
+The command estimates item value from the Day 3 model risk, documents its economic assumptions, compares a do-nothing reference and a feasible compliance-only plan with ranked baselines, marginal greedy, OR-Tools CP-SAT, and SciPy/HiGHS MILP under the same capacity and aisle-setup constraints. The M5 demand-source options above may also be added to this command. See [DAY_4_NOTES.md](DAY_4_NOTES.md) for assumptions and limitations. These are simulated planning estimates, not measured ROI or an associate-level schedule.
 
 ## Run the tests
 
@@ -88,9 +104,42 @@ For CP-SAT and MILP integration tests, run the suite in the environment where `r
 
 See [PROBLEM.md](PROBLEM.md) for target, objective, assumptions, and evaluation limits; see [data_dictionary.md](data_dictionary.md) for file and column semantics.
 
+## Day 5: review dashboard and submission materials
+
+The local dashboard reads the generated Day 3/Day 4 reports and selected plan. It uses no web framework or external chart package. Its what-if controls revalue the selected schedule under changed assumptions; they do **not** re-optimize the plan.
+
+To reproduce the plan and prepare the optional exact-solver tests in an isolated environment:
+
+```bash
+python3 -m venv .venv
+.venv/bin/python -m pip install -r requirements-optimization.txt
+PYTHONPATH=src .venv/bin/python -m unittest discover -s tests -v
+PYTHONPATH=src .venv/bin/python -m perpetual_inventory.optimize_counts \
+  --output reports/day4_optimizer.md --plan-csv reports/day4_count_plan.csv \
+  --seed 42 --days 730 --skus 1600 --test-days 28 --solver-time-limit 30
+```
+
+In another terminal, serve the repository root and open the dashboard:
+
+```bash
+python3 -m http.server 8000
+```
+
+Open [http://localhost:8000/app/](http://localhost:8000/app/). The dashboard needs `reports/day3_gap_model.md`, `reports/day4_optimizer.md`, and `reports/day4_count_plan.csv`. Regenerate the Day 3 report if missing:
+
+```bash
+PYTHONPATH=src .venv/bin/python -m perpetual_inventory.analyze_gaps \
+  --output reports/day3_gap_model.md --seed 42 --days 730 --skus 1600 \
+  --test-days 28 --top-k 250
+```
+
+Rerun the Day 4 optimizer command above if its report or plan is missing.
+
+The keyboard-navigable [presentation](PRESENTATION.html), [limitations](LIMITATIONS.md), [AI usage record](AI_USAGE.md), and [scale/rollout design](SCALE_AND_ROLLOUT.md) summarize the handoff. Scale and cost figures are planning assumptions that require benchmarking and current provider pricing. See [IMPLEMENTATION_GUIDE.md](IMPLEMENTATION_GUIDE.md) for outstanding modeling and data work.
+
 ## Repository agent skills
 
 - [Implementation skill](.github/skills/perpetual-inventory-implementation/SKILL.md): implement project changes with senior-engineer discipline and preserve domain invariants.
 - [Review skill](.github/skills/perpetual-inventory-review/SKILL.md): perform an evidence-based, read-only review against project-specific statistical, economic, and engineering standards.
 
-See [DAY_2_NOTES.md](DAY_2_NOTES.md) for Day 2 statistical work and [DAY_3_NOTES.md](DAY_3_NOTES.md) for Day 3 status and limitations.
+See [DAY_2_NOTES.md](DAY_2_NOTES.md), [DAY_3_NOTES.md](DAY_3_NOTES.md), and [DAY_4_NOTES.md](DAY_4_NOTES.md) for experiment methods and limitations.

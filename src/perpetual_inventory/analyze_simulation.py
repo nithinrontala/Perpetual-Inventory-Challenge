@@ -20,6 +20,7 @@ def main() -> None:
     parser.add_argument("--output", type=Path, default=Path("reports/day2_simulation.md"))
     parser.add_argument("--seed", type=int, default=42)
     parser.add_argument("--weeks", type=int, default=104)
+    parser.add_argument("--days", type=int)
     parser.add_argument("--skus", type=int, default=1600)
     parser.add_argument("--test-days", type=int, default=28)
     args = parser.parse_args()
@@ -28,6 +29,7 @@ def main() -> None:
         seed=args.seed,
         start_date=date(2024, 1, 1),
         weeks=args.weeks,
+        simulation_days=args.days,
         sku_count=args.skus,
     )
     categories, summary = analyze_simulation(config, test_days=args.test_days)

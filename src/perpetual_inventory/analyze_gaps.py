@@ -19,7 +19,11 @@ def main() -> None:
     parser.add_argument("--output", type=Path, default=Path("reports/day3_gap_model.md"))
     parser.add_argument("--seed", type=int)
     parser.add_argument("--weeks", type=int)
+    parser.add_argument("--days", type=int)
     parser.add_argument("--skus", type=int)
+    parser.add_argument("--demand-source-csv", type=Path)
+    parser.add_argument("--demand-source-store")
+    parser.add_argument("--demand-warmup-days", type=int)
     parser.add_argument("--test-days", type=int, default=28)
     parser.add_argument("--top-k", type=int, default=250)
     args = parser.parse_args()
@@ -31,8 +35,16 @@ def main() -> None:
         settings["seed"] = args.seed
     if args.weeks is not None:
         settings["weeks"] = args.weeks
+    if args.days is not None:
+        settings["simulation_days"] = args.days
     if args.skus is not None:
         settings["sku_count"] = args.skus
+    if args.demand_source_csv is not None:
+        settings["demand_source_csv"] = str(args.demand_source_csv)
+    if args.demand_source_store is not None:
+        settings["demand_source_store"] = args.demand_source_store
+    if args.demand_warmup_days is not None:
+        settings["demand_warmup_days"] = args.demand_warmup_days
     config = SimulationConfig(**settings)
 
     result = analyze_gap_model(
@@ -47,6 +59,7 @@ def main() -> None:
         f"test_count_labels={result.test_count_label_rows}, "
         f"test_days={result.test_days}, k={result.top_k}"
     )
+    print(f"Demand input={result.demand_source}")
 
 
 if __name__ == "__main__":

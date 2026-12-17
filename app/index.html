@@ -1,0 +1,144 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="A reviewer dashboard for the Perpetual Inventory Challenge prototype.">
+  <title>Perpetual Inventory | Decision review</title>
+  <link rel="stylesheet" href="styles.css?v=2">
+  <script src="app.js?v=2" defer></script>
+</head>
+<body>
+  <header class="topbar">
+    <a class="brand" href="#overview">PI<span> / </span>Decision review</a>
+    <nav aria-label="Main navigation">
+      <a href="#evidence">Evidence</a>
+      <a href="#plan">Count plan</a>
+      <a href="#what-if">What-if</a>
+      <a href="#rollout">Scale & rollout</a>
+    </nav>
+  </header>
+
+  <main>
+    <section class="hero" id="overview">
+      <p class="eyebrow">Perpetual Inventory Challenge · one-store prototype</p>
+      <h1>Count the records<br>most worth correcting.</h1>
+      <p class="intro">A leakage-aware synthetic gap-risk baseline feeds an auditable seven-day count plan. This dashboard reads the committed experiment reports and selected-plan CSV from the repository.</p>
+      <div class="notice" role="note">
+        <strong>Prototype, not a production recommendation.</strong>
+        All gap labels are simulator-generated. Dollar values depend on unvalidated assumptions; M5 contributes observed sales only, not inventory-gap labels or verified uncensored demand.
+      </div>
+      <div class="kpi-grid" aria-label="Experiment summary">
+        <article class="kpi"><span>Planned counts</span><strong id="kpi-counts">—</strong><small>7-day horizon</small></article>
+        <article class="kpi"><span>Compliance counts</span><strong id="kpi-compliance">—</strong><small>Due within the horizon</small></article>
+        <article class="kpi"><span>Base net estimate</span><strong id="kpi-value">—</strong><small>Assumption-driven, not ROI</small></article>
+        <article class="kpi"><span>Oracle precision@250</span><strong id="kpi-precision">—</strong><small>Simulator holdout only</small></article>
+      </div>
+      <p class="load-status" id="load-status" role="status">Loading experiment artifacts…</p>
+    </section>
+
+    <section class="content-section" id="evidence">
+      <div class="section-heading">
+        <div><p class="eyebrow">01 / Evidence</p><h2>What the experiments say</h2></div>
+        <p>Separate simulator-oracle evaluation from selectively observed count labels. Neither estimates real-store performance.</p>
+      </div>
+      <div class="report-grid">
+        <article class="panel">
+          <h3>Gap-risk model · held-out simulator oracle</h3>
+          <p class="muted">Every holdout SKU-day has a synthetic truth label. Use this table to compare ranking behavior only within the simulator.</p>
+          <div class="table-wrap"><table id="oracle-table"></table></div>
+        </article>
+        <article class="panel">
+          <h3>Gap-risk model · count-observed labels</h3>
+          <p class="muted">Labels come from an ABC-like count policy and are missing-not-at-random. This cohort is not representative of the store population.</p>
+          <div class="table-wrap"><table id="counted-table"></table></div>
+        </article>
+      </div>
+      <article class="panel">
+        <h3>Seven-day planning comparison</h3>
+        <p class="muted">Methods share the same aggregate capacity, aisle setup, one-count-per-SKU, and compliance constraints. The financial objective remains assumption-driven.</p>
+        <div class="table-wrap"><table id="optimizer-table"></table></div>
+      </article>
+      <article class="panel data-panel">
+        <div>
+          <p class="eyebrow">Demand data boundary</p>
+          <h3>M5 is sales context, not gap truth</h3>
+          <p class="muted">The M5 analysis forecasts recorded sales. No on-hand or shelf-availability labels are present, so it cannot validate this gap model or identify uncensored demand.</p>
+        </div>
+        <a class="text-link" href="../DAY_2_NOTES.md">Read M5 analysis notes ↗</a>
+      </article>
+    </section>
+
+    <section class="content-section" id="plan">
+      <div class="section-heading">
+        <div><p class="eyebrow">02 / Seven-day decision</p><h2>Selected count schedule</h2></div>
+        <p>The CSV is the selected MILP schedule. Day totals below include item count minutes and four minutes of aisle setup per visited aisle.</p>
+      </div>
+      <div class="panel">
+        <h3>Daily capacity use</h3>
+        <div id="daily-chart" class="daily-chart" aria-label="Daily planned count minutes"></div>
+        <p class="chart-legend"><span class="legend-swatch"></span> Scheduled minutes <span class="legend-capacity"></span> 240-minute daily cap</p>
+      </div>
+      <div class="panel">
+        <div class="table-title">
+          <div><h3>Planned SKU counts</h3><p class="muted">The full schedule is available in the linked CSV.</p></div>
+          <a class="button-link" href="../reports/day4_count_plan.csv">Download CSV</a>
+        </div>
+        <div class="table-wrap plan-table-wrap"><table id="plan-table"></table></div>
+      </div>
+    </section>
+
+    <section class="content-section what-if-section" id="what-if">
+      <div class="section-heading">
+        <div><p class="eyebrow">03 / Assumption check</p><h2>What if the value inputs move?</h2></div>
+        <p>Explore how assumptions change the estimated value of the already-selected items.</p>
+      </div>
+      <div class="notice notice-warm">
+        <strong>Revaluation only—not re-optimization.</strong>
+        This panel rescales the selected plan’s stored gross benefits and recalculates labour cost. It does not choose different SKUs, days, or aisles, and is not an alternative optimized plan.
+      </div>
+      <div class="what-if-grid">
+        <form class="panel controls" id="scenario-controls">
+          <label for="phantom-share">Assumed phantom-gap share <output id="phantom-output">50%</output></label>
+          <input id="phantom-share" type="range" min="0" max="1" step="0.05" value="0.5">
+          <label for="recovery">Assumed count recovery <output id="recovery-output">70%</output></label>
+          <input id="recovery" type="range" min="0" max="1" step="0.05" value="0.7">
+          <label for="impact-days">Assumed remaining impact <output id="impact-output">3.5 days</output></label>
+          <input id="impact-days" type="range" min="0" max="30" step="0.5" value="3.5">
+          <label for="labour-rate">Labour cost <output id="labour-output">$0.35/min</output></label>
+          <input id="labour-rate" type="range" min="0" max="1" step="0.05" value="0.35">
+          <button type="reset" class="reset-button">Reset to report assumptions</button>
+        </form>
+        <article class="panel scenario-result" aria-live="polite">
+          <span class="muted">Selected-plan estimated net value</span>
+          <strong id="scenario-value">—</strong>
+          <p id="scenario-breakdown" class="muted">Loading selected plan values…</p>
+          <p class="small-print">Item and aisle setup labour are included once. The result is a sensitivity illustration, not observed savings, causal impact, or a recommendation to change the plan.</p>
+        </article>
+      </div>
+    </section>
+
+    <section class="content-section" id="rollout">
+      <div class="section-heading">
+        <div><p class="eyebrow">04 / Beyond the prototype</p><h2>Scale with evidence and guardrails</h2></div>
+        <p>Do not scale a simulator result directly into store operations. First establish reliable labels, a field baseline, and safe fallback behavior.</p>
+      </div>
+      <div class="rollout-grid">
+        <article class="panel"><span class="step-number">1</span><h3>Shadow mode</h3><p>Run nightly scoring and planning without changing counts. Check data freshness, feature timing, model output coverage, plan feasibility, and manager review.</p></article>
+        <article class="panel"><span class="step-number">2</span><h3>Small canary</h3><p>Preserve compliance counts and random exploration. Pre-register a controlled comparison, record adherence and overrides, and monitor customer and inventory outcomes.</p></article>
+        <article class="panel"><span class="step-number">3</span><h3>Go / no-go</h3><p>Expand only after stable label coverage, feasible plans, acceptable service guardrails, and decision-value evidence. Keep a documented heuristic fallback.</p></article>
+      </div>
+      <div class="link-row">
+        <a class="text-link" href="../SCALE_AND_ROLLOUT.md">Scale design, estimates & rollout gates ↗</a>
+        <a class="text-link" href="../LIMITATIONS.md">Limitations and next evidence needed ↗</a>
+        <a class="text-link" href="../AI_USAGE.md">AI usage record ↗</a>
+        <a class="text-link" href="../PRESENTATION.html">Open presentation ↗</a>
+      </div>
+    </section>
+  </main>
+  <footer>
+    <span>Perpetual Inventory Challenge · local reviewer dashboard</span>
+    <span>Seed 42 · synthetic gap-risk experiment · see limitations before interpreting</span>
+  </footer>
+</body>
+</html>

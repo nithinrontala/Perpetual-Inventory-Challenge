@@ -68,7 +68,7 @@ def analyze_simulation(
             truth["material_gap_oracle"]
         )
 
-    day_count = config.weeks * 7
+    day_count = config.day_count
     if test_days >= day_count:
         raise ValueError("test_days must be shorter than the simulated history")
     train_days = day_count - test_days

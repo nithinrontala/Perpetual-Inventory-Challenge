@@ -10,6 +10,7 @@ from pathlib import Path
 
 from perpetual_inventory.count_optimizer import (
     PlanResult,
+    build_compliance_plan,
     build_greedy_plan,
     build_ranked_plan,
     solve_cp_sat,
@@ -36,7 +37,11 @@ def main() -> None:
     )
     parser.add_argument("--seed", type=int)
     parser.add_argument("--weeks", type=int)
+    parser.add_argument("--days", type=int)
     parser.add_argument("--skus", type=int)
+    parser.add_argument("--demand-source-csv", type=Path)
+    parser.add_argument("--demand-source-store")
+    parser.add_argument("--demand-warmup-days", type=int)
     parser.add_argument("--test-days", type=int, default=28)
     parser.add_argument("--top-k", type=int, default=250)
     parser.add_argument("--solver-time-limit", type=float, default=30.0)
@@ -53,8 +58,16 @@ def main() -> None:
         settings["seed"] = args.seed
     if args.weeks is not None:
         settings["weeks"] = args.weeks
+    if args.days is not None:
+        settings["simulation_days"] = args.days
     if args.skus is not None:
         settings["sku_count"] = args.skus
+    if args.demand_source_csv is not None:
+        settings["demand_source_csv"] = str(args.demand_source_csv)
+    if args.demand_source_store is not None:
+        settings["demand_source_store"] = args.demand_source_store
+    if args.demand_warmup_days is not None:
+        settings["demand_warmup_days"] = args.demand_warmup_days
     config = SimulationConfig(**settings)
 
     assumptions = ValueAssumptions(
@@ -71,6 +84,7 @@ def main() -> None:
     )
 
     results: list[PlanResult] = [
+        build_compliance_plan(count_values, assumptions),
         build_ranked_plan(
             count_values, assumptions, priority="random", seed=config.seed
         ),
@@ -119,6 +133,7 @@ def main() -> None:
         assumptions,
         plan_start,
         sensitivity_results,
+        demand_source=model_result.demand_source,
     )
     feasible = [result for result in results if result.feasible]
     if not feasible:

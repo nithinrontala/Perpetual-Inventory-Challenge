@@ -16,7 +16,7 @@ The strongest submission is a small, reproducible end-to-end system with honest 
 
 Write these decisions in `PROBLEM.md` before implementing models. Treat the values below as initial choices to validate, not facts about retail.
 
-1. **Unit of analysis:** one store, one SKU, one day. Use the assignment's roughly 1,600 SKUs and 104 weeks.
+1. **Unit of analysis:** one store, one SKU, one day. Use the assignment's roughly 1,600 SKUs and 730 daily observations (104 weeks is 728 days).
 2. **Gap convention:** `G = book_on_hand - true_on_hand`. Positive gaps are phantom stock; negative gaps are ghost shortages.
 3. **Primary prediction:** calibrated probability of a material, count-actionable gap at each forecast horizon, paired with a conditional signed gap-magnitude estimate. Define the material threshold in units and dollars. This is more useful to the count decision than raw discrepancy classification alone.
 4. **Decision objective:** expected net value of counting, in dollars. Include probability, gap magnitude, recovery likelihood, remaining impact duration, lost sales/margin (and relevant overstock effects), count labour, and aisle setup. Avoid counting labour cost twice: either subtract it in the item value or in the optimiser objective, not both.
@@ -72,7 +72,7 @@ Give the business objective in currency, plus a model/decision/business metric h
 
 ### 3. Build demand and a seeded inventory simulator
 
-Use M5 as the demand backbone if accessible, as the assignment recommends. Select one store and a manageable SKU subset, then map items into the challenge's ten category-like groups as **simulated metadata**; do not present that mapping as ground truth. Use a contiguous 104-week window and document any mismatch between public data and the assignment scope.
+Use M5 as the demand backbone if accessible, as the assignment recommends. Select one store and a manageable SKU subset, then map items into the challenge's ten category-like groups as **simulated metadata**; do not present that mapping as ground truth. Use a contiguous 730-day window (the `--days` option preserves the assignment's exact row count; `--weeks 104` would produce 728) and document any mismatch between public data and the assignment scope.
 
 Maintain separate state for:
 
@@ -165,11 +165,11 @@ This is a time-box, not a reason to fake completeness. If behind, cut optional m
 
 ### Day 1 checkpoint
 
-The initial Day 1 foundation is in place: [PROBLEM.md](./PROBLEM.md) defines the prediction target, decision, economics, assumptions, and evaluation limits; [data_dictionary.md](./data_dictionary.md) documents the separated observed/truth schema; and a seeded, configurable, streaming simulator plus focused tests generate a small synthetic demo. It is not yet a real-demand panel or a calibrated model. Next, validate the simulator's event rates and inventory transitions, then add a public-demand adapter before treating its outputs as representative.
+The initial Day 1 foundation is in place: [PROBLEM.md](./PROBLEM.md) defines the prediction target, decision, economics, assumptions, and evaluation limits; [data_dictionary.md](./data_dictionary.md) documents the separated observed/truth schema; and a seeded, configurable, streaming simulator plus focused tests generate a small demo. The default uses synthetic demand; an optional M5-backed mode uses a pre-simulation prior and an observed-sales proxy, not verified uncensored demand. The simulator includes simplified return, transfer, e-commerce, compound-theft, forced-zero, and regime mechanisms. Their rates and outputs still need full-horizon calibration and must not be presented as retailer estimates.
 
 ### Day 2 checkpoint
 
-The M5 import path and standard-library sales EDA/rolling one-step baseline are implemented. The downloaded M5 panel and [EDA report](./reports/day2_m5_eda.md) cover 1,600 CA_1 SKUs over 728 days; the raw dataset and generated panel remain untracked. [DAY_2_NOTES.md](./DAY_2_NOTES.md) records measured category results and separates sales forecasts from latent demand. The 1,600-SKU/104-week simulator-only diagnostic is in [reports/day2_simulation.md](./reports/day2_simulation.md); an initial 34.31% material-gap rate was reduced to 6.88% in a challenge-calibrated scenario (not retail-estimated). Calendar/price features and the required strong LightGBM baseline remain follow-up work, as does a deployable censor-aware model.
+The M5 import path and standard-library sales EDA/rolling one-step baseline are implemented. An optional M5-backed simulator mode derives priors from a pre-simulation window and uses subsequent observed sales as a demand-path proxy, with source-date provenance and no lookahead into the simulated horizon. The raw dataset remains untracked. [DAY_2_NOTES.md](./DAY_2_NOTES.md) records measured sales EDA and separates sales forecasts from latent demand. The 730-day simulator diagnostic in [reports/day2_simulation.md](./reports/day2_simulation.md) reports a 9.25% material-gap rate after adding the assignment's event and regime mechanisms; this exceeds the rough 3–8% reference and requires further calibration. Calendar/price features and the required strong LightGBM baseline remain follow-up work, as does a deployable censor-aware model.
 
 ### Day 3 checkpoint
 
@@ -177,7 +177,13 @@ The initial one-day-ahead gap-risk baseline is implemented in [src/perpetual_inv
 
 ### Day 4 checkpoint
 
-The initial value model and seven-day planner are implemented in [src/perpetual_inventory/value_model.py](./src/perpetual_inventory/value_model.py) and [src/perpetual_inventory/count_optimizer.py](./src/perpetual_inventory/count_optimizer.py). They compare random, ABC, probability-ranked, net-value-ranked, marginal-greedy, CP-SAT, and HiGHS MILP plans with shared capacity, aisle setup, no-repeat, and compliance constraints. The gross-value assumptions and missing associate-level scheduling are documented in [DAY_4_NOTES.md](./DAY_4_NOTES.md); the generated plan and solver comparison are in [reports/day4_optimizer.md](./reports/day4_optimizer.md) and [reports/day4_count_plan.csv](./reports/day4_count_plan.csv). This is synthetic and assumption-driven, not measured ROI. The greedy method has no submodular guarantee.
+The initial value model and seven-day planner are implemented in [src/perpetual_inventory/value_model.py](./src/perpetual_inventory/value_model.py) and [src/perpetual_inventory/count_optimizer.py](./src/perpetual_inventory/count_optimizer.py). They compare a no-action reference and compliance-only plan with random, ABC, probability-ranked, net-value-ranked, marginal-greedy, CP-SAT, and HiGHS MILP plans under shared capacity, aisle setup, no-repeat, and compliance constraints. The gross-value assumptions and missing associate-level scheduling are documented in [DAY_4_NOTES.md](./DAY_4_NOTES.md); the generated plan and solver comparison are in [reports/day4_optimizer.md](./reports/day4_optimizer.md) and [reports/day4_count_plan.csv](./reports/day4_count_plan.csv). This is synthetic and assumption-driven, not measured ROI. The greedy method has no submodular guarantee.
+
+### Day 5 checkpoint
+
+A local reviewer dashboard is available at [app/index.html](./app/index.html). It reads the generated Day 3/Day 4 reports and selected plan, presents the separate oracle and count-observed cohorts, and includes a what-if **revaluation** of the fixed selected schedule (it does not re-optimize). The submission handoff includes [LIMITATIONS.md](./LIMITATIONS.md), [AI_USAGE.md](./AI_USAGE.md), [SCALE_AND_ROLLOUT.md](./SCALE_AND_ROLLOUT.md), and the keyboard-navigable [PRESENTATION.html](./PRESENTATION.html). [README.md](./README.md) includes the reproduction and local dashboard commands.
+
+This closes the initial five-day prototype workflow, not the evidence gaps: there is no real inventory-gap dataset, representative calibration, signed-gap value model, associate-level schedule, production service, or causal field result. Scale and cost numbers remain unbenchmarked planning estimates. Do not present synthetic performance or assumed dollars as retailer outcomes.
 
 ## Tests and acceptance checks
 
@@ -205,12 +211,13 @@ Keep a short experiment log with the hypothesis, change, result, and decision. I
 
 ## Final deliverables checklist
 
-- [ ] Clean repository and quick-start README
-- [ ] `PROBLEM.md` with formal target, objective, value tree, assumptions, and counterfactual
-- [ ] Seeded simulator, config, tests, and `data_dictionary.md`
-- [ ] Leakage-safe model and demand baselines; results segmented by category and demand pattern
-- [ ] Calibrated risk/value outputs and sensitivity analysis
-- [ ] Greedy, CP-SAT, and MILP comparison against required heuristics
-- [ ] Concrete feasible seven-day count plan
-- [ ] Scale design with cost/latency estimates, feedback-bias mitigation, and rollout gates
-- [ ] Reviewer-facing app, `LIMITATIONS.md`, `AI_USAGE.md`, and concise presentation deck
+- [x] Reproducible README commands; local raw M5 data remains ignored
+- [x] `PROBLEM.md` with formal target, objective, value tree, assumptions, and counterfactual
+- [x] Seeded simulator, config, tests, and `data_dictionary.md`
+- [ ] Strong, calibrated leakage-safe model ladder and demand baselines; current models are initial baselines only
+- [ ] Representative calibrated risk/value outputs; current sensitivity analysis uses explicit placeholder assumptions
+- [x] Greedy, CP-SAT, and MILP comparison against random, ABC, probability, and net-value heuristics
+- [x] Concrete feasible seven-day simulated count plan
+- [x] Scale design with explicit unbenchmarked capacity/cost assumptions, feedback-bias mitigation, and rollout gates
+- [x] Local reviewer dashboard, `LIMITATIONS.md`, `AI_USAGE.md`, and concise presentation deck
+- [ ] Real inventory/count data, associate-level schedule, production deployment, and controlled field evidence
