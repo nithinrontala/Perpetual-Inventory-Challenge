@@ -7,7 +7,7 @@ import random
 import statistics
 from collections import defaultdict, deque
 from dataclasses import dataclass, field
-from datetime import date
+from datetime import date, timedelta
 from pathlib import Path
 from typing import Sequence
 
@@ -62,6 +62,19 @@ class EvaluationMetrics:
 
 
 @dataclass(frozen=True)
+class RiskCandidate:
+    sku_id: str
+    category: str
+    aisle_id: str
+    abc_class: str
+    count_minutes: float
+    demand_prior: float
+    unit_margin: float
+    gap_probability: float
+    days_since_last_count: int
+
+
+@dataclass(frozen=True)
 class GapModelResult:
     seed: int
     sku_count: int
@@ -73,6 +86,8 @@ class GapModelResult:
     test_oracle_rows: int
     test_count_label_rows: int
     top_k: int
+    planning_date: str
+    planning_candidates: tuple[RiskCandidate, ...]
     oracle_metrics: dict[str, EvaluationMetrics]
     count_metrics: dict[str, EvaluationMetrics]
     category_metrics: dict[str, EvaluationMetrics]
@@ -322,6 +337,7 @@ def analyze_gap_model(
     test_rows: list[dict[str, object]] = []
     test_features: list[tuple[float, ...]] = []
     test_dates: set[str] = set()
+    latest_observed_by_sku: dict[str, dict[str, object]] = {}
     rng = random.Random(config.seed)
 
     for observed, truth in iter_panel(config):
@@ -330,6 +346,7 @@ def analyze_gap_model(
         day_index = (day - config.start_date).days
         history = histories.setdefault(sku_id, _SKUHistory())
         features = _make_features(observed, history, day_index)
+        latest_observed_by_sku[sku_id] = observed
 
         if day_index > 0:
             prior_day_features = previous_features[sku_id]
@@ -392,6 +409,40 @@ def analyze_gap_model(
     model = fit_logistic_regression(training_features, training_labels)
     for row, features in zip(test_rows, test_features):
         row["logistic_probability"] = model.predict_probability(features)
+    last_day_index = day_count - 1
+    planning_candidates = []
+    for sku_id in sorted(latest_observed_by_sku):
+        observed = latest_observed_by_sku[sku_id]
+        feature_values = dict(zip(FEATURE_NAMES, previous_features[sku_id]))
+        category = next(
+            name
+            for name in _CATEGORY_NAMES
+            if feature_values[f"category={name}"] == 1.0
+        )
+        abc_class = next(
+            name
+            for name in _ABC_CLASSES
+            if feature_values[f"abc_class={name}"] == 1.0
+        )
+        last_count_day = histories[sku_id].last_count_day
+        days_since_last_count = (
+            last_day_index + 1
+            if last_count_day is None
+            else last_day_index + 1 - last_count_day
+        )
+        planning_candidates.append(
+            RiskCandidate(
+                sku_id=sku_id,
+                category=category,
+                aisle_id=str(observed["aisle_id"]),
+                abc_class=abc_class,
+                count_minutes=feature_values["count_minutes"],
+                demand_prior=feature_values["demand_prior"],
+                unit_margin=feature_values["unit_margin"],
+                gap_probability=model.predict_probability(previous_features[sku_id]),
+                days_since_last_count=days_since_last_count,
+            )
+        )
 
     model_names = (
         "Random",
@@ -463,6 +514,8 @@ def analyze_gap_model(
         test_oracle_rows=len(oracle_rows),
         test_count_label_rows=len(count_rows),
         top_k=min(top_k, config.sku_count),
+        planning_date=(config.start_date + timedelta(days=day_count)).isoformat(),
+        planning_candidates=tuple(planning_candidates),
         oracle_metrics=oracle_metrics,
         count_metrics=count_metrics,
         category_metrics=category_metrics,

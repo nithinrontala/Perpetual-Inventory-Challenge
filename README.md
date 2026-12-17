@@ -5,7 +5,7 @@ Day 3 implementation of the perpetual inventory challenge: a formal problem stat
 ## Requirements
 
 - Python 3.10+
-- The current simulator, analysis, and baseline commands use only the Python standard library.
+- The simulator and analysis commands use the Python standard library. The Day 4 exact solvers are optional dependencies.
 
 ## Generate the demo data
 
@@ -64,11 +64,27 @@ PYTHONPATH=src python3 -m perpetual_inventory.analyze_gaps \
 
 The model forecasts next-day gaps from the preceding day's close. The report keeps full-population simulator-oracle results separate from labels observed at simulated counts, which follow a selective ABC schedule. Features exclude simulator truth, target-day observations, the target-day count adjustment, and post-count book balance. Read [DAY_3_NOTES.md](DAY_3_NOTES.md) and [reports/day3_gap_model.md](reports/day3_gap_model.md) for the method and measured results. M5 has no inventory-gap labels, so it is not used to train or validate this gap model.
 
+## Day 4: count value and seven-day optimization
+
+Install the optional CP-SAT and HiGHS dependencies into the project virtual environment, then run the reproducible plan comparison:
+
+```bash
+python3 -m venv .venv
+.venv/bin/python -m pip install -r requirements-optimization.txt
+PYTHONPATH=src .venv/bin/python -m perpetual_inventory.optimize_counts \
+  --output reports/day4_optimizer.md --plan-csv reports/day4_count_plan.csv \
+  --seed 42 --weeks 104 --skus 1600 --test-days 28 --solver-time-limit 30
+```
+
+The command estimates item value from the Day 3 model risk, documents its economic assumptions, reserves compliance counts, and compares ranked baselines, marginal greedy, OR-Tools CP-SAT, and SciPy/HiGHS MILP under the same capacity and aisle-setup constraints. See [DAY_4_NOTES.md](DAY_4_NOTES.md) for assumptions and limitations. These are synthetic planning estimates, not measured ROI or an associate-level schedule.
+
 ## Run the tests
 
 ```bash
 PYTHONPATH=src python3 -m unittest discover -s tests -v
 ```
+
+For CP-SAT and MILP integration tests, run the suite in the environment where `requirements-optimization.txt` is installed.
 
 See [PROBLEM.md](PROBLEM.md) for target, objective, assumptions, and evaluation limits; see [data_dictionary.md](data_dictionary.md) for file and column semantics.
 

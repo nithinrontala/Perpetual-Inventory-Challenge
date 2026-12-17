@@ -78,6 +78,17 @@ Initial value-tree inputs for experiments are assumptions to replace with source
 
 The first simulator does not yet identify all these effects. They are explicit placeholders for the value model, not claims about observed retailer economics. Report which outputs change materially when they move.
 
+### Day 4 prototype objective
+
+The current count-value baseline has only a probability of a material gap, not its sign or magnitude. For an explicit first scenario, estimate phantom-gap benefit as:
+
+\[
+E[V_i^{gross}] =
+P(M_i)\times s_{phantom}\times r_i\times L_i\times \lambda_i\times m_i,
+\]
+
+where \(s_{phantom}=0.5\) is the assumed share of material gaps that are phantom, \(r_i=0.7\) is assumed count recovery, \(L_i=3.5\) assumed remaining impact days, \(\lambda_i\) is the simulated demand-rate prior, and \(m_i\) is the simulated unit margin. The expected item net value subtracts count minutes times the loaded labour rate once; the optimizer separately subtracts four minutes of setup labour per visited aisle/day. No separate false-positive penalty is added. The objective omits ghost-shortage benefits and holds the one-day-ahead risk estimate constant across the week. These are explicit prototype limitations, not calibrated financial estimates.
+
 ## Metrics
 
 | Level | Metrics |
