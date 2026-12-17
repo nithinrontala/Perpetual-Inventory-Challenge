@@ -8,6 +8,7 @@ from pathlib import Path
 
 from perpetual_inventory.simulation_analysis import (
     analyze_simulation,
+    run_simulator_ablations,
     write_simulation_report,
 )
 from perpetual_inventory.simulator import SimulationConfig
@@ -33,7 +34,8 @@ def main() -> None:
         sku_count=args.skus,
     )
     categories, summary = analyze_simulation(config, test_days=args.test_days)
-    write_simulation_report(args.output, categories, summary)
+    ablations = run_simulator_ablations(config)
+    write_simulation_report(args.output, categories, summary, ablations=ablations)
     print(f"Wrote simulator-only censoring analysis to {args.output}")
     print(
         f"SKUs={summary['skus']}, train_days={summary['train_days']}, "

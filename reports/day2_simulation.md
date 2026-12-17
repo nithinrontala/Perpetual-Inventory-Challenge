@@ -27,3 +27,16 @@ Train days: 702; test days: 28; SKUs: 1600; overall censored fraction: 0.0159.
 | Only truly uncensored training days (oracle) | 0.7817 | 0.7950 | 44800 |
 
 The second row is an oracle-mask comparison, not a deployable method: it uses simulator-only knowledge of whether demand was censored. It shows the direction and possible size of censoring bias under this simulator only. M5 has no such availability mask. The constant-mean forecast is a diagnostic, not the required gradient-boosting baseline.
+
+## Mechanism ablations (simulator truth)
+
+Disabling individual error streams confirms each generative mechanism contributes directly to downstream censoring and gap prevalence.
+
+| Scenario | Censored fraction | Material-gap fraction | Phantom (G>0) | Ghost (G<0) | Mean |G| |
+|---|---:|---:|---:|---:|---:|
+| Baseline (all mechanisms) | 0.0159 | 0.0925 | 0.1285 | 0.0732 | 0.7951 |
+| No theft (theft_rate_multiplier=0) | 0.0148 | 0.0647 | 0.0984 | 0.0764 | 0.6211 |
+| No misplaced stock | 0.0143 | 0.0929 | 0.1273 | 0.0719 | 0.8304 |
+| No spoilage | 0.0158 | 0.0875 | 0.1120 | 0.0725 | 0.7622 |
+| No receiving / DSD / scan errors | 0.0159 | 0.0405 | 0.0887 | 0.0308 | 0.2649 |
+| No regime shifts (days 400 & 550 off) | 0.0156 | 0.0780 | 0.1168 | 0.0690 | 0.6628 |

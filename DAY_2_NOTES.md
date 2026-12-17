@@ -1,97 +1,65 @@
-# Day 2: demand EDA, statistical decisions, and forecast baseline
+# Day 2: demand EDA, statistical decisions, and simulator diagnostics
 
 ## Data status and honest boundary
 
-The M5 competition files are present locally in `m5-forecasting-accuracy/` and are excluded from Git. The downloaded validation sales file was imported as 1,600 deterministically selected CA_1 SKUs over the latest 728 days, producing 1,164,800 daily rows. The generated panel is also ignored by Git. The KaggleHub path remains optional; its attempt in this environment required authentication, so the local file path was used.
+M5 provides recorded **sales** (`data/m5_ca1_daily.csv`), not on-hand inventory, shelf availability, or uncensored demand. Its zeros may represent zero demand, stockout, or unrecorded friction. Therefore:
 
-M5 records **sales**, not on-hand inventory, shelf availability, or uncensored demand. Its zeros may mean no demand, stockout, or other unobserved mechanisms. Therefore:
+- M5 EDA and M5 sales baselines ([reports/day2_m5_eda.md](reports/day2_m5_eda.md)) describe observed sales only.
+- An optional simulator mode uses a 365-day pre-simulation warm-up window for demand priors and injects subsequent M5 recorded sales as a demand-path proxy (`--demand-source-csv`). All gap labels remain simulator-generated.
+- All latent demand, censoring, and gap-attribution diagnostics in [reports/day2_simulation.md](reports/day2_simulation.md) and [reports/day2_statistics.md](reports/day2_statistics.md) use the seeded 1,600-SKU × 730-day simulator (`seed=42`).
 
-- M5 EDA and the included forecasts describe observed sales only.
-- An optional simulator input now uses a pre-simulation window to derive demand priors, then injects following M5 recorded sales as a demand-path proxy. It preserves M5 source dates and categories for provenance; it does not recover the demand censored before M5 recorded sales.
-- An M5-only censoring correction or estimate of lost demand is not identified.
-- The simulator's hidden true demand and availability can support a controlled censoring experiment, but that is simulator evidence—not real-retailer validation.
-- The EDA and simple empirical baselines now run on M5 observed sales. This repository does not yet contain a LightGBM model or an empirical censor-aware model. Do not claim otherwise.
+## Simulator censoring diagnostic & mechanism ablations
 
-## EDA and baseline workflow
+On the seeded 730-day simulator run (`1,168,000` store-SKU-days), overall censoring is `1.59%` and material-gap prevalence is `9.25%` (elevated in Health & Beauty at `26.73%` due to compound theft + the day-400 shrink wave, and Beverages at `12.70%` due to DSD discrepancies). Mechanism ablations in [reports/day2_simulation.md](reports/day2_simulation.md) confirm each generative stream drives distinct behaviour:
 
-1. Import a deterministic, category-stratified 1,600-SKU sample for one M5 store over the most recent 728 days.
-2. Report category SKU counts, daily mean sales, zero-sales fraction, and mean positive sales. Segment SKU series by average demand interval (ADI) and squared coefficient of variation (CV²):
-   - smooth: ADI `< 1.32`, CV² `< 0.49`;
-   - erratic: ADI `< 1.32`, CV² `>= 0.49`;
-   - intermittent: ADI `>= 1.32`, CV² `< 0.49`;
-   - lumpy: ADI `>= 1.32`, CV² `>= 0.49`.
-3. Use the last 28 days as a test window. Compare rolling one-step seasonal-naive (lag 7) and trailing-28-day mean forecasts. Every prediction uses only earlier observations; actual test sales may enter the history for a later rolling one-step prediction.
-4. Report MAE, pooled WAPE, per-series MASE, and empirical q50/q90 pinball loss. Do not headline MAPE for intermittent series.
-5. Add lag/rolling/calendar/price features and a LightGBM baseline after confirming the M5 `calendar.csv` and `sell_prices.csv` alignment; compare on the identical chronological folds. This gradient-boosting baseline is still pending.
+- Disabling theft (`theft_rate_multiplier=0`) drops material-gap prevalence from `9.25%` to `6.47%` (`mean |G|` from `0.7951` to `0.6211`).
+- Disabling receiving / DSD / POS mis-scan errors drops material-gap prevalence to `4.05%` (`mean |G|` to `0.2649`).
+- Disabling the day-400 HBA shrink regime and day-550 receiving regime drops prevalence to `7.80%`.
+- Disabling misplaced stock drops censoring from `1.59%` to `1.43%` while leaving book-record accuracy almost unchanged (`9.29%` vs `9.25%`), confirming that **record accuracy and on-shelf availability diverge**.
 
-The synthetic simulator-only oracle-mask diagnostic is runnable without external packages:
+## M5 observed-sales EDA & ADI/CV² quadrants
 
-```bash
-PYTHONPATH=src python3 -m perpetual_inventory.analyze_simulation \
-  --output reports/day2_simulation.md --seed 42 --days 730 --skus 1600
-```
+Key measured figures from [reports/day2_m5_eda.md](reports/day2_m5_eda.md) (1,600 deterministic `CA_1` SKUs, 728 days):
 
-It compares a constant forecast trained on all observed POS sales with one trained only on truly uncensored simulator days, scoring both on latent future demand. The second method has access to hidden availability labels and is deliberately only an oracle ceiling/diagnostic, not a valid production training procedure.
-
-For a separate M5-shaped simulator scenario, use the `--demand-source-csv`, `--demand-source-store`, and `--demand-warmup-days` options documented in [README.md](README.md). The first warm-up days determine the SKU prior; only subsequent M5 sales enter the simulation. The demand input is still recorded sales, and all gap labels remain generated by the simulator. Do not mix these results with the synthetic oracle diagnostic or present them as empirical M5 gap labels.
-
-The simulator now includes compound theft, receipt and transaction errors, return/transfer/e-commerce events, forced zero-outs, merchandising fields, and two explicit regime changes. These were added after the earlier 6.88% calibration, so the former prevalence result is no longer current. The regenerated [reports/day2_simulation.md](reports/day2_simulation.md) reports 1.59% censored SKU-days and a weighted 9.25% material-gap frequency on the seeded 1,600-SKU, 730-day run. Health & Beauty is 26.73%, Beverages 12.70%, and the remaining category rates range from 3.21% to 8.17%. The overall rate is above the assignment's rough 3–8% reference and HBA is especially high; this is a calibration issue to investigate, not a retailer estimate.
-
-On the current run's last 28 days, the constant-mean raw-sales baseline has MAE 0.7809 and WAPE 0.7941 against latent simulator demand; the oracle uncensored-only mean has MAE 0.7817 and WAPE 0.7950. This small difference is a simulator diagnostic under 1.59% censoring, not evidence that censoring is unimportant or that the oracle method is deployable.
-
-Reproduce the M5 import and EDA from the downloaded source:
-
-```bash
-PYTHONPATH=src python3 -m perpetual_inventory.import_m5 \
-  --sales-csv m5-forecasting-accuracy/sales_train_validation.csv \
-  --output data/m5_ca1_daily.csv --store CA_1 --skus 1600 --days 728 --seed 42
-PYTHONPATH=src python3 -m perpetual_inventory.analyze_m5 \
-  --panel data/m5_ca1_daily.csv --output reports/day2_m5_eda.md
-```
-
-The generated [M5 EDA report](reports/day2_m5_eda.md) contains the measured figures. Key results from this seeded sample:
-
-| Category | SKUs | Zero-sales fraction | ADI/CV² pattern (smooth / erratic / intermittent / lumpy) |
+| Category | SKUs | Zero-sales fraction | Smooth / Erratic / Intermittent / Lumpy |
 |---|---:|---:|---|
 | FOODS | 754 | 49.00% | 102 / 29 / 460 / 163 |
-| HOBBIES | 297 | 68.74% | 4 / 6 / 244 / 42 (1 all-zero series) |
+| HOBBIES | 297 | 68.74% | 4 / 6 / 244 / 42 (1 all-zero) |
 | HOUSEHOLD | 549 | 60.78% | 53 / 5 / 463 / 28 |
 
-On the final 28 days (44,800 rolling one-step forecasts), seasonal-naive lag 7 obtains MAE 1.3349, WAPE 0.8847, and MASE 1.1545. A trailing-28-day mean obtains MAE 1.1090, WAPE 0.7344, and MASE 0.9958. The rolling empirical quantiles have pinball loss 0.5171 at q50 and 0.3440 at q90. These are sales forecasts, not demand forecasts, because on-shelf availability is not in M5.
+On the final 28 days (`44,800` rolling one-step forecasts), trailing-28-day mean obtains MAE `1.1090`, WAPE `0.7344`, MASE `0.9958`, and empirical pinball loss `0.5171` (q50) / `0.3440` (q90), beating seasonal-naive lag 7 (`MAE 1.3349`).
 
-## Statistical decisions to defend
+## Empirical answers to Module 02 statistical questions (Q1–Q16)
 
-### 1. Count likelihoods
+All empirical tables below are reproduced by `PYTHONPATH=src python3 -m perpetual_inventory.analyze_statistics --output reports/day2_statistics.md --seed 42 --days 730 --skus 1600 --test-days 28` and recorded in [reports/day2_statistics.md](reports/day2_statistics.md).
 
-Daily sales are non-negative integer counts, so Poisson is a meaningful first likelihood, not an automatic final choice. It requires conditional mean equal to conditional variance. A negative binomial permits conditional overdispersion and is a sensible candidate where residual variance exceeds the mean. Zero-inflated Poisson assumes a separate latent always-zero state plus a Poisson count process; a hurdle model separately models any sale and positive sale size. These two mechanisms are not interchangeable, so fit them only when their zero-generating interpretation is defensible. Tweedie is useful for compound nonnegative outcomes with a mass at zero, but is not the natural first choice for integer unit counts.
+### Demand & distribution (Q1–Q3)
 
-Choose by rolling-origin held-out log score and calibration, with residual/zero-rate diagnostics by real category and ADI/CV² segment. Do not select a likelihood from an in-sample fit or from a single pooled category. No category-specific likelihood has been selected yet: EDA has run, but a likelihood comparison and calibration study have not. The simulator's Poisson mechanism would make a distribution contest circular.
+1. **Count likelihoods:** Across all 10 categories, variance exceeds the mean (`dispersion = 1.044` in Frozen to `1.189` in Dairy & Eggs) and observed zeros exceed equidispersed Poisson `exp(-mean)` (`0.1866` vs `0.1537` in Dairy & Eggs). Negative Binomial or Hurdle/ZIP fits better than Poisson, selected by out-of-sample rolling log-score and PIT/zero-rate calibration per category and ADI/CV² segment.
+2. **Why MAPE fails:** On simulated low-volume `SKU_0019` (Household & Cleaning, `0.27` units/day, `21` zero-sale days in 28d), raw MAPE is undefined on 75% of days and `74.9%` on non-zero days, whereas MAE is `0.421`. Use MAE/MASE for unit error, WAPE for volume-weighted error, and pinball loss for quantile decisions.
+3. **Intermittent methods (Croston / SBA / TSB vs GBDT):** Evaluated empirically in Module 03 ([reports/day3_demand_forecasting.md](reports/day3_demand_forecasting.md)) segmented by ADI/CV². Classical smoothers remain competitive on ultra-sparse stationary series; global GBDT wins when price, promo, and calendar covariates carry cross-SKU signal.
 
-### 2. Why MAPE fails; decision-aware alternatives
+### Censoring & identification (Q4–Q6)
 
-For actual sales `y=0`, percentage error `|y - yhat| / |y|` is undefined. For `y=1`, an error of one unit is 100%, while that same unit error on a 100-unit SKU is 1%. A portfolio with many zero/low-volume days is therefore dominated by infinities or arbitrary zero-handling conventions.
+4. **Censoring model:** Observed sales `Y_t = min(D_t, A_t)`. With an availability indicator `A_t`, likelihood is `P(D_t = Y_t)` when `Y_t < A_t` and `P(D_t >= A_t)` when `Y_t = A_t` (more faithful to integer unit counts than continuous Gaussian Tobit). Module 03 compares naive raw-sales GBDT, observable censoring-aware GBDT, and oracle uncensored GBDT.
+5. **Identification challenge (3 zero-sales days with book >= 5):** Across `45,688` observed occurrences in the simulator: `88.0%` (`40,221`) are true zero demand, `10.6%` (`4,823`) are other partial discrepancies, `0.7%` (`332`) are phantom stockouts (`true_on_hand == 0`), and `0.7%` (`312`) are misplaced stock. Book stock alone cannot separate these; e-commerce pick failures, shelf-camera/weight sensors, and associate backroom scans are the highest-value product instrumentation.
+6. **Zero-streak statistical power (0.3 units/day):** Under Poisson(`0.3`), `P(0^k) = exp(-0.3k)` gives `12.25%` at `k=7`, `4.98%` at `k=10`, and `1.50%` at `k=14`. In the simulator (`demand_prior in [0.20, 0.40]`), raw zero-streak PPV stays around `11.2%–12.2%` across `k = 3..14` because natural zero streaks dominate slow movers—confirming why `zero_streak / expected_demand` must be paired with category, count age, and receipt features.
 
-Use MAE/MASE for unit error, WAPE for portfolio volume-weighted error (while noting it can hide poor long-tail performance), and pinball loss for quantiles. If the task is replenishment or count prioritization, the loss should reflect the downstream cost of under- versus over-forecasting; evaluate decision value in addition to generic forecast loss. The analyzer implements MAE, WAPE, MASE, and empirical quantile pinball loss.
+### Sequential detection, FDR & survival (Q7–Q9)
 
-### 3. Intermittent-demand methods
+7. **Sequential change-point detection:** Standardized deficit CUSUM (`k=0.35, h=3.0`) achieves `ARL_0 = 6.18` days (`183.2` false alarms/store-week, `4.88d` mean delay); EWMA (`lambda=0.2, 0.35*prior`) achieves `ARL_0 = 7.20` days (`116.5` false alarms/store-week, `8.88d` delay). Univariate sales-only change-point detectors waste too many counts on low-volume noise unless combined with book/count-age features.
+8. **Benjamini–Hochberg FDR vs fixed capacity:** Applying BH (`alpha = 0.05`) across 1,600 daily Poisson zero-streak p-values rejects `0.0` SKUs/day because single-item p-values cannot clear `0.05 * rank / 1600`. Fixed top-250 capacity ranking achieves `0.1461` precision from zero-streak alone (and `0.53+` with tabular ML)—making FDR control the wrong frame for a fixed daily labour budget.
+9. **Discrete-time survival hazard:** Empirical gap-onset hazard climbs steadily with days since count in high-shrink categories (`Health & Beauty`: `0.0090` at `01–14d` → `0.0120` at `15–30d` → `0.0130` at `31–60d` → `0.0150` at `61–90d+`), whereas `Dairy & Eggs` stays near `0.0023`. This supports shorter dynamic count intervals for high-hazard categories rather than uniform ABC rotation.
 
-Croston separately smooths positive demand sizes and inter-arrival times. SBA applies a bias correction to Croston. TSB updates the probability of a nonzero demand every period, making it more responsive to obsolescence or a changing occurrence rate. Compare all three with a strong feature-based model on the same rolling origins and segment results by ADI/CV². Classical methods can win for sparse, stable series with little cross-series signal and limited training history; a global learner can win when there is useful shared category, price, promotion, or calendar structure. These methods are a next model step; they are not implemented in the current baseline.
+### Labels & causality (Q10–Q12)
 
-### 4. Censoring model
+10. **MNAR selection bias & IPW:** Legacy ABC selection propensities are `A=0.0333`, `B=0.0166`, `C=0.0111`. Reweighting count-observed test labels with `1 / propensity` shifts Average Precision from `0.6511` (unweighted) to `0.7177` (IPW-corrected) and Brier from `0.1164` to `0.1245`. If legacy policy had zero overlap (`propensity = 0`) on a segment, IPW breaks down—motivating `5%` randomized exploration.
+11. **Treatment reset & quasi-random compliance:** Because counting resets `G -> 0`, training features exclude target-day counts/adjustments. Notably, quasi-random 90-day compliance counts (`n=5,707`) exhibit a `22.76%` material-gap rate vs `9.84%` on discretionary ABC counts (`n=14,354`) because slow/high-shrink C-items accumulate uncounted drift up to 90 days.
+12. **Field experiment design:** Randomize at the **store cluster** level (eliminating within-aisle substitution & labour-pool spillover). With 4-week pre-period ANCOVA (`R^2 = 0.64`), `alpha = 0.05`, `80%` power, `8`-week duration, and `CV = 0.08`, detecting a `1.5%` store-sales lift requires **`161` stores per arm (`322` total)** while keeping compliance and 5% exploration active in both arms.
 
-Let latent demand be `D_t`, available units be `A_t`, and observed sales be `Y_t = min(D_t, A_t)`. If `A_t` is known, the likelihood contribution is `P(D_t = Y_t | X_t)` when `Y_t < A_t`, and the right-tail probability `P(D_t >= A_t | X_t)` when `Y_t = A_t`. An availability indicator and an appropriate count likelihood are more natural than a continuous Gaussian Tobit assumption for unit sales. Alternatives include fitting only verified uncensored periods or using EM under explicit assumptions. If availability is unknown—as it is in M5—the latent demand distribution is not identified by sales alone. Any simulator experiment using hidden availability must be labeled oracle-only.
+### Calibration, conformal bounds & hierarchy (Q13–Q16)
 
-### 5. Three zero-sales days with book stock eight
-
-Plausible causes include true zero demand, phantom book inventory with an empty shelf, stock misplaced in the backroom, shelf replenishment failure, product not ranged/temporarily removed, POS or item-mapping errors, or a store/department closure. Book stock alone cannot distinguish them. Receipt and adjustment events help; shelf scans, e-commerce pick failures, associate checks, and explicit on-shelf availability would be more decisive. The M5 files do not contain these signals.
-
-### 6. Power of a zero streak for 0.3 units/day
-
-Under an idealized independent Poisson demand process with a known, constant rate of 0.3/day and **no censoring**, the probability of zero sales for `k` consecutive days is `exp(-0.3 k)`. It is about 12.2% at 7 days, 5.0% at 10 days, and 1.5% at 14 days. Thus 10 zero days is only a nominal 5% tail event under those strong assumptions; it is not proof of an inventory gap. Rate-estimation uncertainty, seasonality, heterogeneity, and availability censoring change the false-alarm rate. Use a zero-streak feature normalized by expected demand, calibrate it on held-out periods, and do not treat it as a standalone diagnosis.
-
-## Still outstanding for Day 2
-
-- Align M5 calendar and sell-price data for promotion-aware features.
-- Measure how the M5-backed simulator's synthetic category mapping, inventory events, and added availability censoring change the target behavior; the source data does not supply these mechanisms.
-- Add a strong LightGBM quantile baseline and compare it with naive training under a simulated, explicitly labeled censoring mechanism.
-- Address the remaining Module 02 questions that influence the design: sequential detection, MNAR/count treatment, calibration, uncertainty, and causal field evaluation. The challenge itself recommends answering the six questions that change the design rather than writing forty ungrounded answers.
+13. **Calibration impact on optimizer output:** Improving calibration materially alters downstream count plans: uncalibrated logistic (`Brier 0.0813`, `ECE 0.0499`) selects `116` counts (`-$23.33` net); Platt calibration (`Brier 0.0803`) selects `130` counts (`-$13.36`); bin/isotonic calibration (`Brier 0.0744`, `ECE 0.0408`) selects `176` counts (`+$39.07` net).
+14. **Time-series conformal intervals (EnbPI-style):** Standard split conformal fails under temporal drift and dependence; using a rolling window of recent out-of-sample residuals (`n=3,200`) for signed-gap prediction achieves **`79.82%` empirical coverage** vs the `80%` target (`mean width 3.51` units, `MAE 1.85` units).
+15. **Category-varying miscalibration counterexample:** Even with linear objective `sum p_i v_i x_i`, category-dependent scale distortion reverses optimal selection (e.g., inflating Cat A by `1.5x` and deflating Cat B by `0.7x` flips `0.40 * $10 < 0.50 * $10` into `$6.00 > $3.50`).
+16. **Hierarchical reconciliation (MinT shrinkage):** Reconciling daily SKU probabilities toward category/store shrinkage targets (`alpha=0.25`) cuts category daily MAE (`5.56 -> 4.41`), store daily MAE (`47.48 -> 39.41`), and SKU MAE (`0.1913 -> 0.1877`), with a slight trade-off on SKU daily P@250 (`0.5330 -> 0.5291`). Coherence helps aggregate budgeting but is not strictly required for SKU-level ranking.

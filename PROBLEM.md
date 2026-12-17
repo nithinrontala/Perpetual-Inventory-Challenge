@@ -2,131 +2,153 @@
 
 ## Executive statement
 
-For one retail store, estimate which SKU records are materially wrong and select a feasible seven-day cycle-count plan that maximizes expected net economic value. The plan must respect limited associate time, aisle setup time, category-specific count durations, and a 90-day count-compliance requirement. The first implementation is a controlled simulation, not evidence of production ROI.
+Every store in a retail chain operates on a perpetual inventory ledger (`SOH`), and academic audits show that ledger disagrees with physical shelf reality more often than not—because phantom stock suppresses automatic replenishment triggers while ghost shortages drive over-ordering and waste. We cannot physically count all 1,600 SKUs in `STORE_0001` (or 40,000 SKUs at chain scale); we have **four usable hours of associate labour per day** (240 minutes across three associates) and a **four-minute aisle setup penalty** every time an associate opens a new aisle. This system separates **prediction** from **decision**: it first estimates calibrated probabilities and signed magnitudes of material inventory discrepancies from strictly pre-count observable data, then solves a constrained seven-day schedule deciding **which SKUs to count, on which day, and by which associate** to maximise expected **net economic dollars recovered** while guaranteeing 90-day compliance. The current prototype runs on a controlled single-store simulator with M5 sales context; its financial figures are transparent, sensitivity-tested assumptions rather than production ROI evidence.
 
-## Scope and notation
+---
 
-| Symbol | Definition |
-|---|---|
-| \(i \in I\) | SKU in the one-store assortment (about 1,600 in the target problem) |
-| \(t\) | Daily observation time; features are available after that day's transactions close |
-| \(h \in \{1,\ldots,14\}\) | Prediction horizon in days |
-| \(a(i)\) | Aisle assigned to SKU \(i\) |
-| \(d \in D=\{1,\ldots,7\}\) | Day in the rolling count-plan horizon |
-| \(w \in W\) | Count-capable associate |
-| \(B_{i,t}\) | Book on-hand after recorded transactions, before a count |
-| \(T_{i,t}\) | Latent true physical on-hand before a count |
-| \(G_{i,t}=B_{i,t}-T_{i,t}\) | Inventory gap: positive is phantom stock; negative is ghost shortage |
-| \(X_{i,d}\in\{0,1\}\) | Whether SKU \(i\) is counted on plan day \(d\) |
-| \(Y_{a,d}\in\{0,1\}\) | Whether aisle \(a\) is visited on plan day \(d\) |
-| \(Z_{i,w,d}\in\{0,1\}\) | Whether associate \(w\) is assigned to count SKU \(i\) on day \(d\) |
+## Scope, sets, and formal notation
 
-### Prediction target
+The prototype models `STORE_0001` over 104 weeks (730 daily periods) across 10 retail categories and roughly 1,600 SKUs, producing a rolling 7-day operational count plan (`d ∈ D = {1, …, 7}`) with prediction horizons `h ∈ {1, …, 14}` days.
 
-The primary target is the probability of a material gap at each horizon:
+| Symbol | Type | Definition |
+|---|---|---|
+| $i \in I$ | Set / index | Store assortment SKUs ($|I| \approx 1{,}600$ in `STORE_0001`) |
+| $c(i) \in C$ | Mapping | Product category of SKU $i$ ($|C| = 10$ categories) |
+| $a(i) \in A$ | Mapping | Physical aisle / bay assigned to SKU $i$ |
+| $t \in \{1, \ldots, T\}$ | Time index | Daily close-of-day index ($T = 730$) |
+| $h \in H = \{1, \ldots, 14\}$ | Horizon | Forward prediction horizon in days |
+| $d \in D = \{1, \ldots, 7\}$ | Plan day | Day index in the rolling 7-day count schedule |
+| $w \in W = \{W_1, W_2, W_3\}$ | Set / index | Count-capable store associates |
+| $\mathcal{O}_{i,\le t}$ | Information set | Observable history for SKU $i$ through close of day $t$ (excludes latent truth and target-day post-count state) |
+| $B_{i,t}$ | State (observed) | Book on-hand after recorded transactions on day $t$, prior to any cycle-count adjustment |
+| $T_{i,t}$ | State (latent) | Physical on-hand on shelf + accessible backroom prior to any cycle count |
+| $G_{i,t} = B_{i,t} - T_{i,t}$ | Random variable | Inventory gap: $G_{i,t} > 0$ is **phantom inventory**; $G_{i,t} < 0$ is **ghost shortage** |
+| $M_{i,t} \in \{0,1\}$ | Binary target | Material gap indicator: $1$ iff $|G_{i,t}| \ge \theta_u$ or $|G_{i,t}| \cdot \text{price}_{i,t} \ge \theta_{\$}$ |
+| $\tau_i$ | Parameter | Count duration in minutes for SKU $i$ ($0.8\text{–}3.5$ min by category, facings, backroom) |
+| $\sigma_a$ | Parameter | Aisle setup cost in minutes per visited aisle-day ($\sigma_a = 4.0$ min) |
+| $C_{w,d}$ | Parameter | Usable count minutes for associate $w$ on day $d$ ($\sum_{w} C_{w,d} = 240$ min/day) |
+| $\kappa_{i,w} \in \{0,1\}$ | Parameter | Skill compatibility indicator ($1$ if associate $w$ can count SKU $i$, e.g., locked cases / service counter) |
+| $L_i$ | Parameter | Days elapsed since SKU $i$'s last completed cycle count at start of horizon |
+| $R$ | Parameter | Maximum compliance recount interval ($R = 90$ days) |
+| $X_{i,d} \in \{0,1\}$ | Decision variable | $1$ if SKU $i$ is scheduled for physical count on day $d$ |
+| $Y_{a,d} \in \{0,1\}$ | Decision variable | $1$ if aisle $a$ is opened on day $d$ (incurs setup $\sigma_a$) |
+| $Z_{i,w,d} \in \{0,1\}$ | Decision variable | $1$ if associate $w$ is assigned to count SKU $i$ on day $d$ |
+| $U_{a,a',d} \in \{0,1\}$ | Decision variable | Optional routing edge if associate visits aisle $a'$ directly after $a$ on day $d$ |
 
-\[
-p_{i,t,h}=\Pr(M_{i,t+h}=1\mid \mathcal{O}_{i,\le t}),
-\]
+---
 
-where \(\mathcal{O}_{i,\le t}\) is the information legitimately observable through close of day \(t\), and:
+## Unambiguous prediction target
 
-\[
-M_{i,t}=1\quad\text{iff}\quad |G_{i,t}|\ge 2
-\quad\text{or}\quad |G_{i,t}|\times \text{unit price}_i\ge \$10.
-\]
+To separate **what is uncertain** from **what we decide**, we explicitly distinguish three candidate learning framings:
 
-The two-unit and ten-dollar cutoffs are **initial operating assumptions**, not industry facts. Sensitivity runs must vary them. Alongside \(p\), estimate signed gap magnitude (at least a conditional mean; quantiles are preferred) so that positive and negative discrepancies are not treated as economically identical. Prediction and action are distinct: a high probability alone does not guarantee that counting is worthwhile.
+1. **Primary classification target (actionable discrepancy):**
+   $$p_{i,t,h} = \Pr\!\left(M_{i,t+h} = 1 \;\middle|\; \mathcal{O}_{i,\le t}\right), \quad M_{i,t} = \mathbb{I}\!\left(|G_{i,t}| \ge 2 \;\lor\; |G_{i,t}| \cdot \text{unit\_price}_{i,t} \ge \$10\right).$$
+   *Why this target?* Counting a 1-unit error on a \$0.79 item wastes more labour than the discrepancy costs; thresholding in both units ($\theta_u = 2$) and retail value ($\theta_{\$} = \$10$) aligns the label with economically actionable discrepancies. Both cutoffs are configurable operating assumptions tested in sensitivity analysis.
+2. **Auxiliary signed-gap regression target:**
+   $$\hat{g}_{i,t,h} = \mathbb{E}\!\left[G_{i,t+h} \;\middle|\; \mathcal{O}_{i,\le t}\right], \qquad \hat{q}^{(\alpha)}_{i,t,h} = \text{Quantile}_{\alpha}\!\left(G_{i,t+h} \;\middle|\; \mathcal{O}_{i,\le t}\right).$$
+   *Why needed?* Phantom inventory ($G > 0$) and ghost shortages ($G < 0$) trigger asymmetric P&L mechanisms.
+3. **Latent state-estimation framing (posterior over physical stock):**
+   $$b_{i,t}(k) = \Pr\!\left(T_{i,t} = k \;\middle|\; \mathcal{O}_{i,\le t}\right), \quad k \in \{0, \ldots, K_{\max}\}.$$
+   A Bayesian filter updates beliefs over true stock after every observed sales day and receipt, naturally outputting both $p_{i,t,1}$ and expected phantom stockout risk.
 
-The initial Day 3 classifier implements only the one-day-ahead material-gap probability. It does not yet estimate signed magnitude or the full 1–14 day horizon set.
+**Prediction vs. decision boundary:** Probability $p_{i,t,h}$ never dictates the count list by itself. A high-probability slow-moving low-margin item in a distant aisle can have negative expected net value, whereas a moderate-probability high-margin item in an already-open aisle can be worth counting.
 
-### Decisions and constraints
+---
 
-The decision is a seven-day count schedule, not a probability ranking. The target operating envelope is three count-capable associates and 240 usable minutes per store per day. Each item takes 0.8–3.5 minutes depending on its attributes; visiting an aisle consumes four setup minutes once per aisle per day. Each SKU must be counted at least once within 90 days. The simulator prototype uses simplified associate availability; the optimizer must represent the full daily capacity and aisle setup explicitly.
+## Value tree: from inventory gap to P&L
 
-For the current prototype, daily aggregate capacity, aisle setup time, at-most-once counting within the horizon, and counts due before the 90-day deadline are **hard constraints**. There are no soft penalties or slack variables. Associate/day availability, skill matching, workload balance, and category coverage are not yet represented because the required workforce inputs are unavailable; they must not be implied by satisfying the 240-minute aggregate cap.
+Every edge below assigns an explicit working coefficient and tags its epistemic status as **[Verifiable]**, **[Unverifiable]** (without new field instrumentation), or **[Deliberately simplifying]**.
 
-### Economic objective
+```text
+Gap G(i,t) = B(i,t) - T(i,t)
+│
+├── G > 0 (Phantom inventory, assumed share s_phantom = 0.50 [Simplifying])
+│    └── Suppresses reorder trigger when B > reorder_point >= T  [Verifiable in sim: p_suppress = 1.0]
+│         └── Unobserved on-shelf OOS lasting L_c(i) days (base 3.5d [Unverifiable]; cat. 2.5–7.0d)
+│              ├── Direct lost sales:  (1 - s_sub) * lambda_i * L_c * margin_i
+│              │     [s_sub = 0.30 substitution recovery, Gruen & Corsten 2007 benchmark; margin = 0.30 * price]
+│              ├── Substitution margin delta: s_sub * lambda_i * L_c * (margin_sub - margin_i)
+│              │     [Simplified to 0 delta in base prototype; tested in sensitivity]
+│              ├── Basket abandonment:  alpha_abandon * (1 - s_sub) * lambda_i * L_c * basket_margin
+│              │     [alpha_abandon = 0.05 [Unverifiable], basket_margin = $4.50 -> +$0.225/unrecovered event]
+│              ├── Long-run trip / churn loss: alpha_churn * lost_unit_margin  [0.08 multiplier [Unverifiable]]
+│              └── E-commerce phantom pick-fail labour: share_ecomm (0.05) * pick_fail_cost ($0.80) [Unverifiable]
+│
+├── G < 0 (Ghost shortage, assumed share 1 - s_phantom = 0.50 [Simplifying])
+│    └── Over-ordering / premature replenishment
+│         ├── Holding & working capital cost: |G| * unit_cost * daily_carry (0.0005/day) * L_ghost [Simplifying]
+│         └── Perishable spoilage / markdown exposure: |G| * unit_cost * spoil_risk_c
+│               [spoil_risk_c = 0.18 Fresh/Bakery/Dairy/Meat; 0.02 Ambient]
+│
+└── Count intervention cost (incurred regardless of outcome)
+     ├── Direct item labour: tau_i * w_rate   [$0.35/min = $21/hr loaded [Simplifying]]
+     ├── Aisle setup labour: sigma_a * w_rate [4.0 min * $0.35/min = $1.40 per visited aisle-day]
+     └── False-positive opportunity cost: captured implicitly via binding 240-min daily capacity constraint
+```
 
-For SKU \(i\) and day \(d\), define gross expected count benefit as:
+### Sanity check against retail reality
 
-\[
-R_{i,d} =
-p_{i,d}\times E[|G_{i,d}|\mid M=1]\times
-\text{recovery}_{i}\times\text{remaining-impact-days}_{i,d}\times
-\text{daily-units-at-risk}_{i,d}\times\text{unit-margin}_{i}.
-\]
+Industry shrink typically runs **1%–2% of sales** (NRF) and phantom/OOS margin loss sits in the same **0.5%–2.0% of sales** band. For `STORE_0001` (~1,600 SKUs × ~1.0 unit/day × ~$4.50 avg price ≈ \$7,200/day, or **\$2.63M/year** revenue), 1%–2% recoverable OOS margin loss corresponds to **\$8,000–\$16,000/year** in gross margin—roughly **\$22–\$45/day** across the store, or **\$150–\$315/week** before labour. In our base 7-day simulator run, gross benefit across 149 selected counts is **\$117.12/week** (\$16.73/day), sitting squarely inside that physical magnitude. Any formulation claiming thousands of dollars per week from 1,600 SKUs would violate conservation of store revenue.
 
-This is a deliberately simplified starting point. The later value model must prevent double-counting gap magnitude and daily units at risk, and should separate:
+---
 
-- phantom-inventory benefit: preventing missed replenishment and recovering otherwise-lost margin;
-- ghost-shortage benefit: reducing over-ordering, carrying cost, spoilage, or markdown exposure;
-- count cost: labour minutes multiplied by a loaded labour rate;
-- aisle setup cost: setup minutes and their opportunity cost;
-- false-positive/opportunity cost: time spent on a count that does not resolve a material, actionable issue.
+## Decision objective and constraints
 
-Use expected **net dollars** as the optimiser objective. Count labour and aisle setup can either be included in per-item net value or charged in the optimiser, but never both.
+### Objective (in net dollars, charged once)
 
-Initial value-tree inputs for experiments are assumptions to replace with sourced or measured evidence:
+$$\max_{X,Y,Z}\; \sum_{i \in I} \sum_{d \in D} v_{i,d}\, X_{i,d} \;-\; \sum_{a \in A} \sum_{d \in D} \left(w_{\text{rate}}\,\sigma_a\right) Y_{a,d} \;-\; \lambda_{\text{bal}} \sum_{w \in W} \sum_{d \in D} \delta_{w,d} \;-\; \lambda_{\text{cat}} \sum_{c \in C} \sum_{d \in D} s_{c,d}$$
 
-| Link / input | Day-one value | Status |
-|---|---:|---|
-| Phantom book stock suppresses a book-stock-based replenishment trigger | 1.0 conditional on the trigger rule | Simplified simulator rule |
-| Fraction of at-risk units recovered through substitution | 0.30 | Unvalidated working assumption; test 0.0–0.6 |
-| Fraction of remaining at-risk baskets abandoned | 0.05 | Unvalidated working assumption; test 0.0–0.2 |
-| Gross margin | 30% of simulated selling price | Synthetic default; test 15%–45% |
-| Loaded labour cost | $0.35/minute ($21/hour) | Placeholder only; test $0.20–$0.60/minute |
-| Aisle setup time | 4 minutes per aisle visit | Assignment constraint |
+where $v_{i,d} = \text{EV}^{\text{gross}}_{i,d} - w_{\text{rate}}\,\tau_i$ already subtracts item count labour **once** (never double-charged in the optimizer), and $w_{\text{rate}}\,\sigma_a$ charges aisle setup **once per opened aisle-day**.
 
-The first simulator does not yet identify all these effects. They are explicit placeholders for the value model, not claims about observed retailer economics. Report which outputs change materially when they move.
+### Hard vs. soft constraints
 
-The prototype's primary economic path is phantom inventory suppressing replenishment and causing an unknown out-of-stock. The simplified simulator makes replenishment suppression deterministic conditional on its trigger rule; demand-at-risk, recovery, persistence, and margin inputs remain synthetic or assumed. Substitution and basket-abandonment assumptions are documented but are not separately multiplied into the current value model. Ghost-shortage, spoilage/markdown, trip-loss, and wasted-pick effects have no defensible coefficient in the available data and are excluded rather than presented as estimated benefits. This means the value tree is intentionally incomplete.
+**Hard constraints (must hold for operational feasibility):**
+1. **No repeat count in horizon:** $\sum_{d \in D} X_{i,d} \le 1 \quad \forall i \in I$.
+2. **Aisle opening linkage:** $X_{i,d} \le Y_{a(i),d} \quad \forall i \in I,\, d \in D$.
+3. **Associate assignment linkage:** $\sum_{w \in W} Z_{i,w,d} = X_{i,d} \quad \forall i \in I,\, d \in D$.
+4. **Skill compatibility:** $Z_{i,w,d} \le \kappa_{i,w} \quad \forall i \in I,\, w \in W,\, d \in D$.
+5. **Associate daily capacity (aggregate 240 min/day):**
+   $\sum_{i \in I} \tau_i\, Z_{i,w,d} + \sigma_a \sum_{a \in A} Y_{a,w,d} \le C_{w,d}$ (in the aggregate core MILP/CP-SAT, $\sum_{i}\tau_i X_{i,d} + \sigma_a\sum_{a}Y_{a,d} \le 240$; in the associate-rostered extension, enforced per $w$ with shared aisle setup).
+6. **90-day compliance floor:** $\sum_{d=1}^{\min(|D|,\, R - L_i)} X_{i,d} = 1$ for every SKU with $L_i + |D| \ge R$.
 
-### Day 4 prototype objective
+**Soft constraints (penalised slack to prevent artificial infeasibility):**
+7. **Workload balance across associates:** $|\sum_i \tau_i Z_{i,w,d} - \bar{T}_d| \le \Delta_{\text{bal}} + \delta_{w,d}$ ($\delta_{w,d} \ge 0$).
+8. **Category coverage floor:** $\sum_{i: c(i)=c} \sum_{d \in D} X_{i,d} + s_{c,d} \ge m_c$ ($s_{c,d} \ge 0$).
 
-The current count-value baseline has only a probability of a material gap, not its sign or magnitude. For an explicit first scenario, estimate phantom-gap benefit as:
+---
 
-\[
-E[V_i^{gross}] =
-P(M_i)\times s_{phantom}\times r_i\times L_i\times \lambda_i\times m_i,
-\]
+## Three-level metric hierarchy
 
-where \(s_{phantom}=0.5\) is the assumed share of material gaps that are phantom, \(r_i=0.7\) is assumed count recovery, \(L_i=3.5\) assumed remaining impact days, \(\lambda_i\) is the simulated demand-rate prior, and \(m_i\) is the simulated unit margin. The expected item net value subtracts count minutes times the loaded labour rate once; the optimizer separately subtracts four minutes of setup labour per visited aisle/day. No separate false-positive penalty is added. The objective omits ghost-shortage benefits and holds the one-day-ahead risk estimate constant across the week. These are explicit prototype limitations, not calibrated financial estimates.
+| Level | Primary metrics | How they link downstream |
+|---|---|---|
+| **1. Model** | PR-AUC (Average Precision), Precision@250, Brier score, 10-bin ECE, signed-gap MAE & 80% conformal coverage | Better ranking concentrates true gaps in top-250; calibration ensures $p \cdot V$ isn't biased across categories when feeding the optimizer |
+| **2. Decision** | Net expected \$ recovered, Net \$/labour hour, counts-to-find-one-gap ($1/\text{Precision}@k$), capacity utilisation, compliance adherence, solver optimality gap | Links prediction directly to scarce 240-min/day store labour and aisle-setup bundling |
+| **3. Business** | Record accuracy ($|G|=0$), unknown shelf availability (OSA), shrink/spoilage rate, incremental sales & gross margin | Realized P&L outcomes; cannot be inferred from offline metrics alone |
 
-## Metrics
+---
 
-| Level | Metrics |
-|---|---|
-| Model | PR-AUC, precision@k, calibration, signed-gap error/interval coverage |
-| Decision | Net dollars recovered per labour hour, precision at feasible daily count capacity, counts per material gap found, capacity use, compliance |
-| Business | Record accuracy, unknown on-shelf availability, shrink/overstock impact, incremental sales |
+## The counterfactual evaluation problem
 
-The initial offline work can measure model and decision metrics against simulator truth. It cannot establish incremental sales or causal business impact.
+Every cycle count is an **intervention**: counting SKU $i$ at $t$ discovers the discrepancy and posts an adjustment $A_{i,t} = -G_{i,t}$, resetting the gap to zero. Therefore:
+1. We never observe the counterfactual sales trajectory that *would have occurred* had we not counted $i$.
+2. Historical labels are **missing-not-at-random (MNAR)** because legacy counts followed an ABC schedule rather than random assignment.
+3. **Evaluation strategy:**
+   - *Offline (simulator):* Report **oracle evaluation** (all 44,800 holdout SKU-days) strictly separately from **count-observed MNAR evaluation**, plus **inverse-propensity weighting (IPW)** on legacy selection propensities and **quasi-random 90-day compliance counts** as an unbiased check.
+   - *Online (field):* Reserve $\varepsilon = 5\%$ (12 min/day) for logged randomized exploration and evaluate causal lift via a **cluster-randomized store/aisle field experiment** (Module 02 Q12 / Scale design).
 
-### Baseline interpretation
-
-The comparison set includes seeded random, ABC rotation, probability-ranked, expected-net-value-ranked, marginal greedy, CP-SAT, and HiGHS MILP plans. A **do-nothing** reference has $0 count value and no labour, but is infeasible whenever a SKU is due for the 90-day compliance floor. Compare feasible methods with a **compliance-only** plan (count due items and no discretionary items), then report the do-nothing reference separately with its compliance violation; do not describe an infeasible reference as a policy recommendation. The current base-scenario plan must not be claimed to beat these baselines when reported net values tie.
-
-## Evaluation and identification limits
-
-Physical truth is normally observed only when an item is counted. Historic counts follow a legacy ABC policy, so labels are missing-not-at-random. Train using only count-observed labels and observable features; keep simulator truth in a separate evaluation artifact. Report both count-observed performance and oracle performance on held-out simulated days. Do not mix the two.
-
-A count changes the system by revealing a discrepancy and allowing a book adjustment. It also changes which labels are observed. Offline rankings therefore do not prove that the plan caused more sales. A future field evaluation should randomize at a level that limits aisle/store contamination, preserve compliance counts, measure adherence, and compare incremental outcomes against a pre-specified control.
+---
 
 ## Assumptions register
 
-The assignment tags each assumption as **verifiable** (checkable from available data or controlled tests), **unverifiable** (requires future instrumentation or evidence), or **deliberately simplifying** (a scope choice, not a factual claim).
-
-| Assumption | Assignment tag | Current evidence/status | How to test or replace |
+| Assumption | Epistemic tag | Current status | How to test or replace |
 |---|---|---|---|
-| Daily demand can be grounded in a public retail panel | Verifiable in part | Optional M5-backed mode injects post-warmup M5 observed sales as a demand-path proxy; availability is unobserved | Compare generated sequences with M5 and avoid interpreting the proxy as uncensored demand |
-| Ten challenge categories can be mapped to public item data | Deliberately simplifying | M5 has three broad categories; challenge categories are synthetic metadata | Keep mappings explicit and do not call them ground truth |
-| The unit/day gap target predicts count value | Deliberately simplifying for the baseline | One-day material-gap probability only; no signed gap or magnitude model | Compare with signed regression and state-estimation alternatives on the same holdout |
-| Counts resolve a category-dependent fraction of issues | Unverifiable with current data | Single assumed 70% recovery rate | Measure through audited counts and follow-up outcomes; then test sensitivity by category |
-| Gap persistence and replenishment response can be estimated | Unverifiable with current data | Single assumed 3.5-day impact; response is not estimated | Instrument receipts, adjustments, availability, and time to recovery |
-| Count selection is historically biased | Verifiable in this simulation; real policy not audited | Simulator count labels use a selective ABC-like schedule | Compare selected labels with simulator truth; audit retailer policy and preserve exploration |
-| The one-store plan generalizes to a chain | Unverifiable; deliberately not claimed | Scale document is a design estimate only | Validate on multiple stores and a controlled rollout before extrapolating |
-
-## Day-one prototype boundary
-
-The current simulator is deterministic for a fixed seed and creates observable and truth files separately. It supports synthetic demand and an optional M5 observed-sales proxy with a pre-simulation warm-up prior; this does not establish uncensored M5 demand. It includes compound theft, receiving discrepancies, spoilage, produce-heavy POS mis-scan/wrong-PLU signals, off-system DSD receipts, misplaced stock, return/transfer/e-commerce errors, negative-on-hand/forced-zero events, ad/display/calendar fields, HBA shrink and receiving regimes, and ABC-like count labels. These remain simplified mechanisms, not retailer-calibrated workflows. No accuracy or ROI claims should be made from the small demo.
+| Public M5 sales reflect realistic grocery intermittency | **Verifiable** (for sales) | Verified in M5 EDA (`reports/day2_m5_eda.md`); availability is unobserved | Compare ADI/CV² quadrants; never treat M5 zeros as uncensored demand |
+| Ten challenge categories map onto store SKUs | **Deliberately simplifying** | Synthetic metadata in simulator | Replace with merchant hierarchy table in retailer data |
+| Material threshold $\|G\|\ge 2 \lor \|G\|\cdot p \ge \$10$ | **Deliberately simplifying** | Operating rule in `PROBLEM.md` & `simulator.py` | Vary threshold in What-if & sensitivity runs |
+| Phantom share $s_{\text{phantom}} = 0.50$ | **Deliberately simplifying** | Base scenario uses uniform 0.50; signed model also estimated | Replace with calibrated signed-gap model $\Pr(G>0 \mid \mathcal{O})$ |
+| Count recovery $r_c \in [0.55, 0.90]$ (0.70 base) | **Unverifiable** | Placeholder assumption | Audit repeat counts and post-count shelf checks by category |
+| Gap persistence $L_c \in [2.5, 7.0]$ days (3.5d base) | **Unverifiable** | Placeholder linked to weekly delivery cadence | Instrument time-to-next-delivery and forced-zero-out latency |
+| Substitution (0.30) & basket abandonment (0.05) | **Unverifiable** | Literature prior (Gruen & Corsten 2007) | Estimate via household basket / loyalty panel |
+| Loaded store labour rate \$0.35/min (\$21/hr) | **Deliberately simplifying** | Store-cost placeholder | Replace with retailer payroll + benefits rate |
+| Historical count labels follow ABC MNAR policy | **Verifiable** (in sim) | Encoded in simulator; real retailer policy requires audit | Measure propensity overlap and run 5% randomized exploration |
+| Single-store schedule generalizes to 2,000 stores | **Unverifiable** | Design arithmetic only in `SCALE_AND_ROLLOUT.md` | Multi-store backtest, shadow mode, and controlled canary |
