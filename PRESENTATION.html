@@ -3,117 +3,159 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Perpetual Inventory Challenge — Review</title>
+  <title>Perpetual Inventory Challenge — 12-Slide Review</title>
   <style>
-    :root { color-scheme: dark; --bg: #10231e; --card: #18352d; --ink: #edf5ef; --muted: #b2c5bc; --accent: #9de0ba; --warn: #ffd2a8; }
+    :root { color-scheme: dark; --bg: #0f221d; --card: #18342c; --ink: #edf5ef; --muted: #b2c5bc; --accent: #9de0ba; --warn: #ffd2a8; }
     * { box-sizing: border-box; }
     body { margin: 0; background: var(--bg); color: var(--ink); font: 17px/1.5 ui-sans-serif, system-ui, sans-serif; }
     .deck { min-height: 100vh; display: grid; place-items: center; padding: 6vh 7vw 12vh; }
-    .slide { display: none; width: min(1050px, 100%); min-height: 66vh; align-content: center; }
+    .slide { display: none; width: min(1060px, 100%); min-height: 68vh; align-content: center; }
     .slide.active { display: grid; }
     .eyebrow { color: var(--accent); font-size: 13px; font-weight: 800; letter-spacing: .15em; text-transform: uppercase; }
-    h1 { max-width: 900px; margin: 14px 0; font-size: clamp(44px, 8vw, 88px); letter-spacing: -.06em; line-height: .99; }
-    h2 { margin: 12px 0 22px; font-size: clamp(34px, 5vw, 57px); letter-spacing: -.05em; line-height: 1.05; }
-    h3 { margin: 0 0 9px; color: var(--accent); font-size: 20px; }
-    p { max-width: 820px; color: var(--muted); font-size: clamp(17px, 2vw, 22px); }
-    ul { max-width: 850px; margin: 0; padding-left: 1.2em; color: var(--muted); font-size: clamp(16px, 1.8vw, 21px); }
-    li { margin: 11px 0; }
-    .cards { display: grid; grid-template-columns: repeat(3, 1fr); gap: 14px; margin-top: 22px; }
-    .card { padding: 20px; border: 1px solid #315448; border-radius: 14px; background: var(--card); }
-    .metric { display: block; margin: 5px 0; color: var(--accent); font-size: 36px; font-weight: 800; letter-spacing: -.04em; }
-    .warning { padding: 16px 19px; border-left: 4px solid var(--warn); background: #33291f; color: var(--warn); }
+    h1 { max-width: 920px; margin: 14px 0; font-size: clamp(40px, 7.2vw, 78px); letter-spacing: -.05em; line-height: 1.01; }
+    h2 { margin: 10px 0 20px; font-size: clamp(30px, 4.4vw, 48px); letter-spacing: -.045em; line-height: 1.08; }
+    h3 { margin: 0 0 8px; color: var(--accent); font-size: 18px; }
+    p { max-width: 860px; color: var(--muted); font-size: clamp(16px, 1.8vw, 20px); }
+    ul { max-width: 860px; margin: 0; padding-left: 1.2em; color: var(--muted); font-size: clamp(15px, 1.7vw, 19px); }
+    li { margin: 9px 0; }
+    .cards { display: grid; grid-template-columns: repeat(3, 1fr); gap: 14px; margin-top: 18px; }
+    .card { padding: 18px; border: 1px solid #315448; border-radius: 12px; background: var(--card); }
+    .metric { display: block; margin: 4px 0; color: var(--accent); font-size: 32px; font-weight: 800; letter-spacing: -.04em; }
+    .warning { padding: 14px 18px; border-left: 4px solid var(--warn); background: #33291f; color: var(--warn); }
     .controls { position: fixed; right: 6vw; bottom: 26px; display: flex; align-items: center; gap: 12px; color: var(--muted); font-size: 13px; }
-    button { padding: 9px 15px; border: 1px solid #527467; border-radius: 7px; background: var(--card); color: var(--ink); font: inherit; cursor: pointer; }
+    button { padding: 8px 14px; border: 1px solid #527467; border-radius: 7px; background: var(--card); color: var(--ink); font: inherit; cursor: pointer; }
     button:hover { border-color: var(--accent); }
     .source { position: fixed; left: 6vw; bottom: 30px; color: var(--muted); font-size: 12px; }
-    @media (max-width: 650px) { .cards { grid-template-columns: 1fr; } .slide { min-height: 75vh; } }
-    @media print { body { background: white; color: #15241d; } .deck { display: block; padding: 0; } .slide, .slide.active { display: block; width: 100%; min-height: 100vh; padding: 12vh 9vw; break-after: page; } .card { border-color: #aaa; background: white; } p, ul, .source { color: #37463e; } .controls { display: none; } }
+    @media (max-width: 680px) { .cards { grid-template-columns: 1fr; } .slide { min-height: 75vh; } }
+    @media print { body { background: white; color: #15241d; } .deck { display: block; padding: 0; } .slide, .slide.active { display: block; width: 100%; min-height: 100vh; padding: 10vh 8vw; break-after: page; } .card { border-color: #aaa; background: white; } p, ul, .source { color: #37463e; } .controls { display: none; } }
   </style>
 </head>
 <body>
   <main class="deck" aria-live="polite">
     <section class="slide active">
-      <span class="eyebrow">Perpetual Inventory Challenge · decision prototype</span>
-      <h1>Spend count time where a correction may matter.</h1>
-      <p>A reproducible, single-store prototype connecting inventory-gap risk to a capacity- and compliance-aware seven-day count plan.</p>
-      <p class="warning">Synthetic evidence and assumed dollars—not a retailer result or production recommendation.</p>
+      <span class="eyebrow">01 / 12 · Perpetual Inventory Challenge</span>
+      <h1>Spend scarce count labour where a correction matters.</h1>
+      <p>An end-to-end predict-then-optimise decision prototype for <code>STORE_0001</code> (1,600 SKUs, 730 days, 240 min/day across 3 associates, 4-min aisle setup, 90-day compliance).</p>
+      <p class="warning">Controlled simulation &amp; assumption-driven economics—not production ROI or retailer audit evidence.</p>
     </section>
+
     <section class="slide">
-      <span class="eyebrow">01 · Decision</span>
-      <h2>Prediction is not the plan.</h2>
+      <span class="eyebrow">02 / 12 · Approach</span>
+      <h2>Prediction alone does not tell a manager what to count at 6am.</h2>
       <div class="cards">
-        <article class="card"><h3>Estimate</h3><p>Next-day probability of a material gap from observable prior-close features.</p></article>
-        <article class="card"><h3>Value</h3><p>Explicitly assumption-driven expected phantom-gap benefit, less item and aisle labour once.</p></article>
-        <article class="card"><h3>Schedule</h3><p>Choose items and days under 240 daily minutes, aisle setup, no-repeat, and 90-day compliance.</p></article>
+        <article class="card"><h3>Predict</h3><p>Estimate calibrated material-gap probability <code>P(|G|&ge;2 or |G|&middot;p&ge;$10)</code> and signed gap <code>E[G]</code> from strictly pre-count history.</p></article>
+        <article class="card"><h3>Value</h3><p>Convert risk into net dollars via an explicit P&amp;L value tree, subtracting item labour once and aisle setup per visited aisle-day.</p></article>
+        <article class="card"><h3>Optimise</h3><p>Schedule 7 days under 240 min/day, associate skills, aisle routing, and 90-day compliance in CP-SAT and HiGHS MILP.</p></article>
       </div>
     </section>
+
     <section class="slide">
-      <span class="eyebrow">02 · Data</span>
-      <h2>Two evidence sources, different jobs.</h2>
+      <span class="eyebrow">03 / 12 · Module 00 · Formulation &amp; Value Tree</span>
+      <h2>Separating phantom stock (G &gt; 0) from ghost shortages (G &lt; 0).</h2>
       <ul>
-        <li>The seeded simulator creates observable features and isolated synthetic inventory truth.</li>
-        <li>Legacy-policy count labels are selective and missing-not-at-random; oracle labels are used only for synthetic evaluation.</li>
-        <li>M5 supplies recorded sales for sales EDA and forecasting; it has no availability or inventory-gap labels.</li>
-        <li>Neither source establishes real-store demand censoring, gap prevalence, or financial impact.</li>
+        <li><strong>Primary target:</strong> next-day &amp; multi-horizon material gap <code>M(i,t)=1</code>, paired with signed magnitude <code>E[G]</code>.</li>
+        <li><strong>Value tree:</strong> phantom stock suppresses reorders &rarr; lost margin (after 30% substitution), 5% basket abandonment, 8% churn, e-comm pick fails; ghost shortages drive carrying &amp; perishable spoilage.</li>
+        <li><strong>Three-level KPIs:</strong> Model (PR-AUC, P@250, ECE) &rarr; Decision (Net $/hr, compliance) &rarr; Business (OSA, sales via field trial).</li>
       </ul>
     </section>
+
     <section class="slide">
-      <span class="eyebrow">03 · Statistical result</span>
-      <h2>Logistic baseline beats simple ranks in this simulator.</h2>
-      <div class="cards">
-        <article class="card"><span class="metric">0.6363</span><h3>Oracle average precision</h3><p>Held-out synthetic truth, 44,800 SKU-days.</p></article>
-        <article class="card"><span class="metric">0.5306</span><h3>Oracle precision@250</h3><p>Low-book-stock heuristic: 0.1543. Random: 0.1309.</p></article>
-        <article class="card"><span class="metric">0.6523</span><h3>Count-observed AP</h3><p>760 selected test labels; not population-representative.</p></article>
-      </div>
-      <p>The metrics describe the designed simulator, not production lift or calibration.</p>
-    </section>
-    <section class="slide">
-      <span class="eyebrow">04 · Count value</span>
-      <h2>The value tree is the fragile part.</h2>
-      <p>Gross benefit = gap risk × assumed phantom share × assumed recovery × assumed impact days × demand prior × unit margin.</p>
-      <div class="cards">
-        <article class="card"><h3>Base assumptions</h3><p>50% phantom share · 70% recovery · 3.5 impact days · $0.35/min labour.</p></article>
-        <article class="card"><h3>Base plan</h3><span class="metric">149 counts</span><p>70 compliance-required; estimated net −$15.55.</p></article>
-        <article class="card"><h3>Interpretation</h3><p>Changing assumed persistence to 14 days changes the plan to 791 counts and +$759.65. This is sensitivity, not proof of ROI.</p></article>
-      </div>
-    </section>
-    <section class="slide">
-      <span class="eyebrow">05 · Optimization</span>
-      <h2>Feasible plan, explicit solver evidence.</h2>
+      <span class="eyebrow">04 / 12 · Module 01 · Data &amp; Simulator</span>
+      <h2>Real M5 demand intermittency + seeded hidden inventory truth.</h2>
       <ul>
-        <li>Ranked baselines, marginal greedy, OR-Tools CP-SAT, and SciPy/HiGHS MILP share core constraints.</li>
-        <li>HiGHS returns an optimal base plan; CP-SAT returns a feasible time-limited incumbent. Sensitivity runs may also be time-limited.</li>
-        <li>Reports include status, incumbent, bound, gap, solve time, daily load, and selected SKU schedule.</li>
-        <li>No associate assignment, shift matrix, routing, or category-specific value model yet.</li>
+        <li>M5 <code>CA_1</code> EDA (`1,600` SKUs): 49%–69% zero-sales days; predominantly intermittent/lumpy quadrants; no availability labels.</li>
+        <li>Seeded simulator (`9.25%` material-gap rate, `1.59%` censored) encodes compound theft (3–8u), receiving/DSD/PLU errors, spoilage, misplaced stock, regimes (d400/d550), and MNAR ABC counts.</li>
+        <li><strong>Ablations prove mechanisms:</strong> disabling theft drops gaps to `6.47%`; disabling receiving/DSD/scan drops gaps to `4.05%`; disabling misplacement lowers censoring while leaving book accuracy flat.</li>
       </ul>
     </section>
+
     <section class="slide">
-      <span class="eyebrow">06 · Scale</span>
-      <h2>Batch first. Shadow before operations.</h2>
-      <p>The assignment’s scale case is 2,000 × 40,000 = 80M SKU-store rows/day, or 1.12B horizon outputs. The 90-worker, 500-rows/second sizing is unbenchmarked arithmetic—not a deployment estimate.</p>
+      <span class="eyebrow">05 / 12 · Module 02 · Statistical Rigour</span>
+      <h2>Empirical tests change both modeling and evaluation choices.</h2>
       <div class="cards">
-        <article class="card"><h3>Shadow</h3><p>Validate point-in-time data, freshness, feasibility, versioning, and manager review.</p></article>
-        <article class="card"><h3>Controlled canary</h3><p>Preserve compliance and random exploration; log selections, overrides, and outcomes.</p></article>
-        <article class="card"><h3>Expand only on evidence</h3><p>Pre-register a field comparison and protect customer/service guardrails.</p></article>
+        <article class="card"><span class="metric">88.0%</span><h3>3 zero-days = true zero</h3><p>Out of 45,688 occurrences with book&ge;5; only 0.7% phantom OOS &amp; 0.7% misplaced.</p></article>
+        <article class="card"><span class="metric">-$23 &rarr; +$39</span><h3>Calibration shifts plan</h3><p>Uncalibrated (`-$23.33`) vs Platt (`-$13.36`) vs Bin calibration (`+$39.07`).</p></article>
+        <article class="card"><span class="metric">79.8%</span><h3>EnbPI conformal</h3><p>Rolling time-series residual intervals match 80% target (width `3.51u`).</p></article>
+      </div>
+      <p>BH FDR rejects `0.0` SKUs/day (wrong frame for fixed 250 capacity); quasi-random 90d compliance counts find `22.76%` gaps vs `9.84%` in ABC counts.</p>
+    </section>
+
+    <section class="slide">
+      <span class="eyebrow">06 / 12 · Module 03 · Demand Forecasting</span>
+      <h2>GBDT beats classical intermittent smoothers on latent demand.</h2>
+      <div class="cards">
+        <article class="card"><span class="metric">0.7819</span><h3>GBDT MAE</h3><p>WAPE `0.7952`, q90 pinball `0.2039` (SBA `0.7914`, Seasonal naive `1.0046`).</p></article>
+        <article class="card"><span class="metric">0.7440</span><h3>Intermittent MAE</h3><p>Censoring-aware GBDT outperforms SBA (`0.7500`) and TSB (`0.7609`).</p></article>
+        <article class="card"><span class="metric">0.7839</span><h3>Censoring-aware</h3><p>Observable stockout mask closely tracks oracle uncensored (`0.7830`).</p></article>
       </div>
     </section>
+
     <section class="slide">
-      <span class="eyebrow">07 · Next evidence</span>
-      <h2>What would make this decision defensible?</h2>
+      <span class="eyebrow">07 / 12 · Module 04 · Gap Model Ladder</span>
+      <h2>GBDT leads; DLinear beats TFT-lite — honest negative check.</h2>
+      <div class="cards">
+        <article class="card"><span class="metric">0.7405</span><h3>GBDT Oracle AP</h3><p>P@250 `0.5949` (`4.49x` lift), `$3,195/d` risk, ECE `0.0404`, Unseen-SKU AP `0.799`.</p></article>
+        <article class="card"><span class="metric">0.6256</span><h3>DLinear check</h3><p>P@250 `0.5229` (`3.95x` lift) matches Logistic (`0.6418`), validating Zeng et al.</p></article>
+        <article class="card"><span class="metric">0.3186</span><h3>TFT-lite AP</h3><p>Strongest calibration (`ECE 0.0231`) &amp; VSN insight (`0.458` static in HBA), lower ranking AP.</p></article>
+      </div>
+      <p>Signed-gap GBDT achieves `0.859u` MAE and `70.4%` direction accuracy; Bayesian HMM state filter achieves `0.2802` AP.</p>
+    </section>
+
+    <section class="slide">
+      <span class="eyebrow">08 / 12 · Module 05 · Value &amp; Fragility</span>
+      <h2>Persistence and recovery assumptions dominate plan economics.</h2>
       <ul>
-        <li>Audited store count, availability, receipt, adjustment, margin, and labour data with timestamps.</li>
-        <li>Representative and exploration labels; calibrated risk and signed-gap magnitude.</li>
-        <li>Sourced recovery/persistence and a value model covering phantom and ghost shortages.</li>
-        <li>Associate schedules, load tests, shadow mode, and a controlled trial before any ROI claim.</li>
+        <li><strong>Base uniform model (3.5d impact, 70% recovery, 50% phantom):</strong> MILP selects `149` counts (`70` compliance) for `-$15.55/wk`, beating compliance-only (`-$39.24`) by `+$23.69` and top-value (`-$20.85`).</li>
+        <li><strong>Sensitivity swing:</strong> `14d` impact shifts MILP to `791` counts (`+$759.65/wk`); category-aware + ghost-shortage value shifts greedy from `-$21.35` to `+$23.37` (`+$8.64` under robust CI penalty).</li>
+        <li><strong>Submodularity:</strong> Proven <em>non-submodular</em> under `$1.40` aisle setup—co-aisle items create supermodular bundling synergy.</li>
       </ul>
-      <p>See <strong>LIMITATIONS.md</strong> and <strong>SCALE_AND_ROLLOUT.md</strong> for detail.</p>
+    </section>
+
+    <section class="slide">
+      <span class="eyebrow">09 / 12 · Module 06 · Optimisation, Pareto &amp; Routing</span>
+      <h2>Aisle setup clustering, 3-associate skills, and 70% walk reduction.</h2>
+      <ul>
+        <li><strong>Aisle clustering:</strong> Day 1 aisle `A34` bundles 4+ SKUs sharing one `$1.40` setup (`+$5.24` net), beating isolated `SKU_0110` in `A03` (`-$0.14` net).</li>
+        <li><strong>Pareto frontier (category greedy):</strong> `240m/d` (`$23.37`) &rarr; `300m/d` (`$29.76`, `+$11.28/hr` marginal) &rarr; `360m/d` (`$30.99`, `+$2.60/hr` marginal).</li>
+        <li><strong>Associate &amp; routing:</strong> 3 skill-matched associates (`W1` Fresh, `W2` HBA locked case, `W3` Meat service) complete `151` counts (`$18.62` net); sequenced aisle order cuts travel from `204` to **`62` steps**.</li>
+      </ul>
+    </section>
+
+    <section class="slide">
+      <span class="eyebrow">10 / 12 · Module 07 · Scale to 2,000 Stores</span>
+      <h2>80M rows/day, closed-loop exploration, and staged rollout.</h2>
+      <ul>
+        <li><strong>Arithmetic:</strong> 2,000 stores &times; 40k SKUs = 80M rows/day (`20.48 GB/d`), 1.12B horizon outputs (`~44.4 vCPU-h` scoring + `&le;16.7 vCPU-h` parallel store solvers &rarr; `~$3.05/day` illustrative compute).</li>
+        <li><strong>Closed-loop bias:</strong> Reserve `5%` (`12 min/store-day`) randomized exploration with logged propensities to prevent MNAR label collapse.</li>
+        <li><strong>Rollout gates:</strong> Shadow mode &rarr; `161` stores/arm (`322` total) cluster-randomized canary &rarr; chain rollout with greedy fallback &amp; override logging.</li>
+      </ul>
+    </section>
+
+    <section class="slide">
+      <span class="eyebrow">11 / 12 · Limitations &amp; Honesty</span>
+      <h2>What this prototype has not proven yet.</h2>
+      <ul>
+        <li>No real retailer inventory-gap, availability, or count-audit dataset (M5 has observed sales only).</li>
+        <li>Pure-Python GBDT/TFT-lite used here for zero-dependency reproducibility; full PyTorch TFT / LightGBM tuning requires production compute &amp; real history.</li>
+        <li>Base net dollars (`-$15.55` vs `+$759.65`) are driven by unmeasured persistence &amp; recovery assumptions, not realized P&amp;L.</li>
+      </ul>
+    </section>
+
+    <section class="slide">
+      <span class="eyebrow">12 / 12 · Next 90 Days</span>
+      <h2>What we would do with three more months.</h2>
+      <ul>
+        <li><strong>Month 1 (Instrumentation):</strong> Ingest governed POS, receipts, e-comm pick-fails, and audit historical count selection; log `5%` exploration counts in shadow stores.</li>
+        <li><strong>Month 2 (Modeling &amp; Value):</strong> Calibrate signed-gap &amp; multi-horizon LightGBM vs distilled TFT on real audited counts; estimate category persistence &amp; recovery empirically.</li>
+        <li><strong>Month 3 (Field Trial):</strong> Run pre-registered store-randomized canary (`322` stores / `8` weeks) measuring OSA, shrink, associate adherence, and net sales lift before chain rollout.</li>
+      </ul>
     </section>
   </main>
-  <div class="source">Local prototype · synthetic results · use ← → keys</div>
+  <div class="source">9-tab dashboard: app/index.html · Limitations: LIMITATIONS.md · use &larr; &rarr; keys</div>
   <div class="controls">
-    <button id="previous" type="button" aria-label="Previous slide">←</button>
-    <span id="counter">1 / 8</span>
-    <button id="next" type="button" aria-label="Next slide">→</button>
+    <button id="previous" type="button" aria-label="Previous slide">&larr;</button>
+    <span id="counter">1 / 12</span>
+    <button id="next" type="button" aria-label="Next slide">&rarr;</button>
   </div>
   <script>
     const slides = [...document.querySelectorAll(".slide")];

@@ -3,142 +3,419 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta name="description" content="A reviewer dashboard for the Perpetual Inventory Challenge prototype.">
-  <title>Perpetual Inventory | Decision review</title>
-  <link rel="stylesheet" href="styles.css?v=2">
-  <script src="app.js?v=2" defer></script>
+  <meta name="description" content="Nine-tab reviewer dashboard for the Perpetual Inventory Challenge.">
+  <title>Perpetual Inventory | 9-Tab Decision Review</title>
+  <link rel="stylesheet" href="styles.css?v=3">
+  <script src="app.js?v=3" defer></script>
 </head>
 <body>
   <header class="topbar">
-    <a class="brand" href="#overview">PI<span> / </span>Decision review</a>
-    <nav aria-label="Main navigation">
-      <a href="#evidence">Evidence</a>
-      <a href="#plan">Count plan</a>
-      <a href="#what-if">What-if</a>
-      <a href="#rollout">Scale & rollout</a>
+    <a class="brand" href="#problem">PI<span> / </span>Decision Review</a>
+    <nav class="tab-bar" role="tablist" aria-label="Solution modules">
+      <button class="tab-btn" role="tab" aria-selected="true" data-tab="problem">1. Problem</button>
+      <button class="tab-btn" role="tab" aria-selected="false" data-tab="data">2. Data</button>
+      <button class="tab-btn" role="tab" aria-selected="false" data-tab="statistics">3. Statistics</button>
+      <button class="tab-btn" role="tab" aria-selected="false" data-tab="forecasting">4. Forecasting</button>
+      <button class="tab-btn" role="tab" aria-selected="false" data-tab="gap-prediction">5. Gap prediction</button>
+      <button class="tab-btn" role="tab" aria-selected="false" data-tab="optimisation">6. Optimisation</button>
+      <button class="tab-btn" role="tab" aria-selected="false" data-tab="what-if">7. What-if</button>
+      <button class="tab-btn" role="tab" aria-selected="false" data-tab="scale">8. Scale</button>
+      <button class="tab-btn" role="tab" aria-selected="false" data-tab="results">9. Results</button>
     </nav>
   </header>
 
   <main>
-    <section class="hero" id="overview">
-      <p class="eyebrow">Perpetual Inventory Challenge · one-store prototype</p>
-      <h1>Count the records<br>most worth correcting.</h1>
-      <p class="intro">A leakage-aware synthetic gap-risk baseline feeds an auditable seven-day count plan. This dashboard reads the committed experiment reports and selected-plan CSV from the repository.</p>
-      <div class="notice" role="note">
-        <strong>Prototype, not a production recommendation.</strong>
-        All gap labels are simulator-generated. Dollar values depend on unvalidated assumptions; M5 contributes observed sales only, not inventory-gap labels or verified uncensored demand.
+    <div class="banner-bar">
+      <div>
+        <strong>Controlled Simulation Prototype (`STORE_0001`, seed 42):</strong>
+        All inventory-gap labels are synthetic; dollar figures use explicit sensitivity-tested assumptions, not production ROI.
       </div>
-      <div class="kpi-grid" aria-label="Experiment summary">
-        <article class="kpi"><span>Planned counts</span><strong id="kpi-counts">—</strong><small>7-day horizon</small></article>
-        <article class="kpi"><span>Compliance counts</span><strong id="kpi-compliance">—</strong><small>Due within the horizon</small></article>
-        <article class="kpi"><span>Base net estimate</span><strong id="kpi-value">—</strong><small>Assumption-driven, not ROI</small></article>
-        <article class="kpi"><span>Oracle precision@250</span><strong id="kpi-precision">—</strong><small>Simulator holdout only</small></article>
-      </div>
-      <p class="load-status" id="load-status" role="status">Loading experiment artifacts…</p>
-    </section>
+      <p class="load-status" id="load-status" role="status">Loading generated reports and CSV artifacts…</p>
+    </div>
 
-    <section class="content-section" id="evidence">
+    <div class="kpi-grid" aria-label="Headline summary">
+      <article class="kpi"><span>Planned counts (MILP)</span><strong id="kpi-counts">—</strong><small>7-day schedule</small></article>
+      <article class="kpi"><span>Compliance required</span><strong id="kpi-compliance">—</strong><small>90-day floor met</small></article>
+      <article class="kpi"><span>Base net expected value</span><strong id="kpi-value">—</strong><small>3.5d impact assumption</small></article>
+      <article class="kpi"><span>Best model Oracle P@250</span><strong id="kpi-precision">—</strong><small>Simulator holdout only</small></article>
+    </div>
+
+    <!-- TAB 1: PROBLEM -->
+    <section class="tabpanel active" id="tab-problem" role="tabpanel">
       <div class="section-heading">
-        <div><p class="eyebrow">01 / Evidence</p><h2>What the experiments say</h2></div>
-        <p>Separate simulator-oracle evaluation from selectively observed count labels. Neither estimates real-store performance.</p>
+        <div><p class="eyebrow">Module 00</p><h2>Problem formulation &amp; value tree</h2></div>
+        <p>Predict-then-optimise decision system separating probability estimation from constrained labour allocation.</p>
       </div>
-      <div class="report-grid">
+      <div class="panel">
+        <h3>Executive decision problem</h3>
+        <p>Every retailer's book inventory <code>B(i,t)</code> drifts from physical stock <code>T(i,t)</code>, creating gap <code>G(i,t) = B(i,t) - T(i,t)</code>. With 240 usable minutes per day across 3 associates, a 4-minute aisle setup cost, and a 90-day compliance floor, we predict calibrated material-gap risk <code>P(|G| &ge; 2 or |G|&middot;price &ge; $10)</code> and signed magnitude <code>E[G]</code> to schedule counts that maximise recovered net dollars.</p>
+      </div>
+      <div class="grid-2">
         <article class="panel">
-          <h3>Gap-risk model · held-out simulator oracle</h3>
-          <p class="muted">Every holdout SKU-day has a synthetic truth label. Use this table to compare ranking behavior only within the simulator.</p>
-          <div class="table-wrap"><table id="oracle-table"></table></div>
+          <h3>Value tree (gap to P&amp;L)</h3>
+          <pre class="codebox">G &gt; 0 (Phantom, base share 50%)
+ └─ Suppresses reorder → On-shelf OOS (L days)
+     ├─ Direct lost margin: (1 - 0.30 sub) * λ * L * margin
+     ├─ Basket abandonment: 5% * unrecovered * $4.50
+     ├─ Long-run trip churn: 8% * lost margin
+     └─ E-comm phantom pick-fail: 5% * $0.80
+G &lt; 0 (Ghost shortage, 50%)
+ └─ Over-order → Holding (0.05%/d) + Spoilage (18% fresh / 2% amb)
+Count Cost (charged once)
+ └─ Item labour (τ_i * $0.35/m) + Aisle setup (4m * $0.35 = $1.40)</pre>
         </article>
         <article class="panel">
-          <h3>Gap-risk model · count-observed labels</h3>
-          <p class="muted">Labels come from an ABC-like count policy and are missing-not-at-random. This cohort is not representative of the store population.</p>
-          <div class="table-wrap"><table id="counted-table"></table></div>
+          <h3>Three-level metric hierarchy</h3>
+          <div class="table-wrap">
+            <table>
+              <thead><tr><th>Level</th><th>Metrics</th><th>Role</th></tr></thead>
+              <tbody>
+                <tr><td>Model</td><td>PR-AUC, P@250, Brier, ECE, MAE</td><td>Concentrate gaps &amp; preserve calibration</td></tr>
+                <tr><td>Decision</td><td>Net $/hr, counts/gap, gap%, compliance</td><td>Allocate scarce 240-min labour</td></tr>
+                <tr><td>Business</td><td>Record accuracy, OSA, shrink, sales</td><td>Field experiment only (not offline)</td></tr>
+              </tbody>
+            </table>
+          </div>
         </article>
       </div>
       <article class="panel">
-        <h3>Seven-day planning comparison</h3>
-        <p class="muted">Methods share the same aggregate capacity, aisle setup, one-count-per-SKU, and compliance constraints. The financial objective remains assumption-driven.</p>
-        <div class="table-wrap"><table id="optimizer-table"></table></div>
-      </article>
-      <article class="panel data-panel">
-        <div>
-          <p class="eyebrow">Demand data boundary</p>
-          <h3>M5 is sales context, not gap truth</h3>
-          <p class="muted">The M5 analysis forecasts recorded sales. No on-hand or shelf-availability labels are present, so it cannot validate this gap model or identify uncensored demand.</p>
+        <h3>Assumptions register</h3>
+        <div class="table-wrap">
+          <table>
+            <thead><tr><th>Assumption</th><th>Tag</th><th>Base value</th><th>How to validate</th></tr></thead>
+            <tbody>
+              <tr><td>Material gap cutoffs</td><td>Deliberately simplifying</td><td>2 units or $10</td><td>Sweep in What-if &amp; sensitivity</td></tr>
+              <tr><td>Phantom vs ghost share</td><td>Deliberately simplifying</td><td>50% / 50%</td><td>Replace with calibrated signed-gap model</td></tr>
+              <tr><td>Count recovery rate</td><td>Unverifiable</td><td>70% (60–80% by cat.)</td><td>Audit repeat counts &amp; shelf checks</td></tr>
+              <tr><td>Gap persistence days</td><td>Unverifiable</td><td>3.5d (2.5–6.5d by cat.)</td><td>Instrument delivery &amp; zero-out latency</td></tr>
+              <tr><td>Loaded labour cost</td><td>Deliberately simplifying</td><td>$0.35/min ($21/hr)</td><td>Retailer store payroll rate</td></tr>
+              <tr><td>MNAR count selection</td><td>Verifiable (in sim)</td><td>Legacy ABC schedule</td><td>5% randomized exploration + IPW</td></tr>
+            </tbody>
+          </table>
         </div>
-        <a class="text-link" href="../DAY_2_NOTES.md">Read M5 analysis notes ↗</a>
       </article>
     </section>
 
-    <section class="content-section" id="plan">
+    <!-- TAB 2: DATA -->
+    <section class="tabpanel" id="tab-data" role="tabpanel">
       <div class="section-heading">
-        <div><p class="eyebrow">02 / Seven-day decision</p><h2>Selected count schedule</h2></div>
-        <p>The CSV is the selected MILP schedule. Day totals below include item count minutes and four minutes of aisle setup per visited aisle.</p>
+        <div><p class="eyebrow">Module 01</p><h2>Simulator, mechanisms &amp; data preview</h2></div>
+        <p>Seeded synthetic environment with 8 discrepancy mechanisms, two regime shifts, and isolated truth vs observed schemas.</p>
       </div>
-      <div class="panel">
-        <h3>Daily capacity use</h3>
-        <div id="daily-chart" class="daily-chart" aria-label="Daily planned count minutes"></div>
-        <p class="chart-legend"><span class="legend-swatch"></span> Scheduled minutes <span class="legend-capacity"></span> 240-minute daily cap</p>
+      <div class="grid-2">
+        <article class="panel">
+          <h3>Interactive simulator mechanism explorer</h3>
+          <p class="muted">Adjust event multipliers to preview expected store-level daily gap prevalence (illustrative calibration against our measured ablation sensitivities).</p>
+          <div class="controls">
+            <label for="sim-theft">Theft multiplier <output id="sim-theft-out">1.0x</output></label>
+            <input id="sim-theft" type="range" min="0" max="2" step="0.25" value="1">
+            <label for="sim-recv">Receiving / DSD / scan error multiplier <output id="sim-recv-out">1.0x</output></label>
+            <input id="sim-recv" type="range" min="0" max="2" step="0.25" value="1">
+            <label for="sim-spoil">Spoilage multiplier <output id="sim-spoil-out">1.0x</output></label>
+            <input id="sim-spoil" type="range" min="0" max="2" step="0.25" value="1">
+          </div>
+          <div class="notice" style="margin-top:14px">
+            <strong>Estimated material-gap prevalence:</strong> <span id="sim-est-gap">9.25%</span>
+            (<span id="sim-est-cens">1.59%</span> censored SKU-days)
+          </div>
+        </article>
+        <article class="panel">
+          <h3>Simulator mechanism ablations (measured)</h3>
+          <div class="table-wrap"><table id="ablation-table"></table></div>
+        </article>
       </div>
-      <div class="panel">
-        <div class="table-title">
-          <div><h3>Planned SKU counts</h3><p class="muted">The full schedule is available in the linked CSV.</p></div>
-          <a class="button-link" href="../reports/day4_count_plan.csv">Download CSV</a>
-        </div>
-        <div class="table-wrap plan-table-wrap"><table id="plan-table"></table></div>
-      </div>
+      <article class="panel">
+        <h3>Category prevalence &amp; censoring diagnostic</h3>
+        <div class="table-wrap"><table id="sim-cat-table"></table></div>
+      </article>
+      <article class="panel">
+        <h3>Observed panel preview (<code>data/demo/observed.csv</code>)</h3>
+        <div class="table-wrap"><table id="demo-preview-table"></table></div>
+      </article>
     </section>
 
-    <section class="content-section what-if-section" id="what-if">
+    <!-- TAB 3: STATISTICS -->
+    <section class="tabpanel" id="tab-statistics" role="tabpanel">
       <div class="section-heading">
-        <div><p class="eyebrow">03 / Assumption check</p><h2>What if the value inputs move?</h2></div>
-        <p>Explore how assumptions change the estimated value of the already-selected items.</p>
+        <div><p class="eyebrow">Module 02</p><h2>Statistical judgement &amp; empirical tests</h2></div>
+        <p>Measured answers from the 1,600-SKU × 730-day simulator panel covering dispersion, detection, MNAR bias, calibration, and conformal bounds.</p>
       </div>
-      <div class="notice notice-warm">
-        <strong>Revaluation only—not re-optimization.</strong>
-        This panel rescales the selected plan’s stored gross benefits and recalculates labour cost. It does not choose different SKUs, days, or aisles, and is not an alternative optimized plan.
+      <div class="grid-2">
+        <article class="panel">
+          <h3>Q1 · Count dispersion &amp; zero inflation</h3>
+          <div class="table-wrap"><table id="stat-dispersion-table"></table></div>
+        </article>
+        <article class="panel">
+          <h3>Q5 &amp; Q6 · Three-zero-day attribution &amp; zero-streak power</h3>
+          <div id="stat-threezero-box" class="notice"></div>
+          <div class="table-wrap"><table id="stat-power-table"></table></div>
+        </article>
       </div>
-      <div class="what-if-grid">
-        <form class="panel controls" id="scenario-controls">
-          <label for="phantom-share">Assumed phantom-gap share <output id="phantom-output">50%</output></label>
-          <input id="phantom-share" type="range" min="0" max="1" step="0.05" value="0.5">
-          <label for="recovery">Assumed count recovery <output id="recovery-output">70%</output></label>
-          <input id="recovery" type="range" min="0" max="1" step="0.05" value="0.7">
-          <label for="impact-days">Assumed remaining impact <output id="impact-output">3.5 days</output></label>
-          <input id="impact-days" type="range" min="0" max="30" step="0.5" value="3.5">
-          <label for="labour-rate">Labour cost <output id="labour-output">$0.35/min</output></label>
-          <input id="labour-rate" type="range" min="0" max="1" step="0.05" value="0.35">
-          <button type="reset" class="reset-button">Reset to report assumptions</button>
-        </form>
-        <article class="panel scenario-result" aria-live="polite">
-          <span class="muted">Selected-plan estimated net value</span>
-          <strong id="scenario-value">—</strong>
-          <p id="scenario-breakdown" class="muted">Loading selected plan values…</p>
-          <p class="small-print">Item and aisle setup labour are included once. The result is a sensitivity illustration, not observed savings, causal impact, or a recommendation to change the plan.</p>
+      <div class="grid-2">
+        <article class="panel">
+          <h3>Q7 &amp; Q8 · Sequential change-point detection</h3>
+          <div class="table-wrap"><table id="stat-cp-table"></table></div>
+          <p id="stat-bh-note" class="muted" style="margin-top:10px"></p>
+        </article>
+        <article class="panel">
+          <h3>Q9 · Survival hazard by category &amp; count age</h3>
+          <div class="table-wrap"><table id="stat-hazard-table"></table></div>
+        </article>
+      </div>
+      <div class="grid-2">
+        <article class="panel">
+          <h3>Q13 · Calibration impact on optimizer output</h3>
+          <div class="table-wrap"><table id="stat-cal-table"></table></div>
+        </article>
+        <article class="panel">
+          <h3>Q16 · Hierarchical reconciliation (Bottom-up vs MinT)</h3>
+          <div class="table-wrap"><table id="stat-mint-table"></table></div>
+          <p id="stat-conformal-note" class="muted" style="margin-top:10px"></p>
         </article>
       </div>
     </section>
 
-    <section class="content-section" id="rollout">
+    <!-- TAB 4: FORECASTING -->
+    <section class="tabpanel" id="tab-forecasting" role="tabpanel">
       <div class="section-heading">
-        <div><p class="eyebrow">04 / Beyond the prototype</p><h2>Scale with evidence and guardrails</h2></div>
-        <p>Do not scale a simulator result directly into store operations. First establish reliable labels, a field baseline, and safe fallback behavior.</p>
+        <div><p class="eyebrow">Module 03</p><h2>Demand forecasting under censoring</h2></div>
+        <p>Classical intermittent methods, GBDT with lag/price/promo covariates, quantile pinball loss, and censoring-bias diagnostics.</p>
       </div>
-      <div class="rollout-grid">
-        <article class="panel"><span class="step-number">1</span><h3>Shadow mode</h3><p>Run nightly scoring and planning without changing counts. Check data freshness, feature timing, model output coverage, plan feasibility, and manager review.</p></article>
-        <article class="panel"><span class="step-number">2</span><h3>Small canary</h3><p>Preserve compliance counts and random exploration. Pre-register a controlled comparison, record adherence and overrides, and monitor customer and inventory outcomes.</p></article>
-        <article class="panel"><span class="step-number">3</span><h3>Go / no-go</h3><p>Expand only after stable label coverage, feasible plans, acceptable service guardrails, and decision-value evidence. Keep a documented heuristic fallback.</p></article>
-      </div>
-      <div class="link-row">
-        <a class="text-link" href="../SCALE_AND_ROLLOUT.md">Scale design, estimates & rollout gates ↗</a>
-        <a class="text-link" href="../LIMITATIONS.md">Limitations and next evidence needed ↗</a>
-        <a class="text-link" href="../AI_USAGE.md">AI usage record ↗</a>
-        <a class="text-link" href="../PRESENTATION.html">Open presentation ↗</a>
+      <article class="panel">
+        <h3>Simulator latent-demand forecast benchmark (overall &amp; conditional on gap state)</h3>
+        <div class="table-wrap"><table id="fc-bench-table"></table></div>
+      </article>
+      <div class="grid-2">
+        <article class="panel">
+          <h3>ADI / CV² quadrant MAE comparison</h3>
+          <div class="table-wrap"><table id="fc-quad-table"></table></div>
+        </article>
+        <article class="panel">
+          <h3>M5 public sales panel EDA &amp; baselines</h3>
+          <div class="table-wrap"><table id="m5-eda-table"></table></div>
+          <p class="muted" style="margin-top:10px">M5 records observed sales only without availability; used strictly for demand-intermittency grounding.</p>
+        </article>
       </div>
     </section>
+
+    <!-- TAB 5: GAP PREDICTION -->
+    <section class="tabpanel" id="tab-gap-prediction" role="tabpanel">
+      <div class="section-heading">
+        <div><p class="eyebrow">Module 04</p><h2>Gap prediction ladder &amp; TFT interpretability</h2></div>
+        <p>Tier 0 heuristics through Tier 1 tabular, Tier 2 Bayesian HMM state filter, and Tier 3 DLinear vs TFT-lite.</p>
+      </div>
+      <article class="panel">
+        <h3>Model ladder leaderboard (Oracle &amp; Count-observed)</h3>
+        <div class="table-wrap"><table id="ladder-table"></table></div>
+      </article>
+      <div class="grid-2">
+        <article class="panel">
+          <h3>TFT-lite variable-selection weights by category</h3>
+          <svg id="svg-vsn" class="svg-chart" viewBox="0 0 540 280" role="img" aria-label="TFT variable selection weights"></svg>
+        </article>
+        <article class="panel">
+          <h3>TFT-lite 7-day temporal attention &amp; horizons</h3>
+          <svg id="svg-attn" class="svg-chart" viewBox="0 0 540 160" role="img" aria-label="TFT temporal attention"></svg>
+          <div class="table-wrap" style="margin-top:12px"><table id="horizon-table"></table></div>
+        </article>
+      </div>
+      <div class="grid-2">
+        <article class="panel">
+          <h3>Day 3 logistic baseline · Oracle vs MNAR count labels</h3>
+          <div class="table-wrap"><table id="oracle-table"></table></div>
+        </article>
+        <article class="panel">
+          <h3>Count-observed MNAR holdout</h3>
+          <div class="table-wrap"><table id="counted-table"></table></div>
+        </article>
+      </div>
+    </section>
+
+    <!-- TAB 6: OPTIMISATION -->
+    <section class="tabpanel" id="tab-optimisation" role="tabpanel">
+      <div class="section-heading">
+        <div><p class="eyebrow">Modules 05 &amp; 06</p><h2>Workforce optimisation, Pareto &amp; routing</h2></div>
+        <p>Comparing baselines, greedy, CP-SAT, and HiGHS MILP plus associate skills, Pareto frontier, and aisle clustering.</p>
+      </div>
+      <article class="panel">
+        <h3>Feasible 7-day plan comparison</h3>
+        <div class="table-wrap"><table id="optimizer-table"></table></div>
+      </article>
+      <div class="grid-2">
+        <article class="panel">
+          <h3>Labour-vs-Value Pareto frontier (120–360 min/day)</h3>
+          <svg id="svg-pareto" class="svg-chart" viewBox="0 0 540 230" role="img" aria-label="Labour versus net value Pareto frontier"></svg>
+          <div class="table-wrap" style="margin-top:10px"><table id="pareto-table"></table></div>
+        </article>
+        <article class="panel">
+          <h3>Daily capacity utilisation (selected MILP plan)</h3>
+          <div id="daily-chart" class="daily-chart"></div>
+          <div id="bundle-callout" class="notice" style="margin-top:14px"></div>
+        </article>
+      </div>
+      <div class="grid-2">
+        <article class="panel">
+          <h3>Three-associate skill schedule &amp; aisle routing</h3>
+          <div id="assoc-summary-box" class="muted" style="margin-bottom:10px"></div>
+          <div class="table-wrap"><table id="routing-table"></table></div>
+        </article>
+        <article class="panel">
+          <h3>Assumption sensitivity (HiGHS MILP)</h3>
+          <div class="table-wrap"><table id="sensitivity-table"></table></div>
+        </article>
+      </div>
+      <article class="panel">
+        <div class="table-title">
+          <div><h3>Concrete 7-day SKU count schedule</h3><p class="muted">Filter by day or category, or download the full CSV.</p></div>
+          <a class="button-link" href="../reports/day4_count_plan.csv">Download CSV</a>
+        </div>
+        <div class="filter-row">
+          <select id="plan-day-filter"><option value="">All days</option></select>
+          <select id="plan-cat-filter"><option value="">All categories</option></select>
+        </div>
+        <div class="table-wrap plan-table-wrap"><table id="plan-table"></table></div>
+      </article>
+    </section>
+
+    <!-- TAB 7: WHAT-IF -->
+    <section class="tabpanel" id="tab-what-if" role="tabpanel">
+      <div class="section-heading">
+        <div><p class="eyebrow">Interactive Decision Lab</p><h2>Live What-if Re-Optimisation</h2></div>
+        <p>Adjust daily labour minutes, economic parameters, and thresholds to dynamically recompute the feasible 7-day greedy aisle-bundle plan.</p>
+      </div>
+      <div class="what-if-grid">
+        <form class="panel controls" id="scenario-controls">
+          <label for="wi-cap">Daily labour budget <output id="wi-cap-out">240 min/day</output></label>
+          <input id="wi-cap" type="range" min="120" max="360" step="30" value="240">
+          <label for="wi-thresh">Min expected gross hurdle <output id="wi-thresh-out">$0.00</output></label>
+          <input id="wi-thresh" type="range" min="0" max="2.5" step="0.25" value="0">
+          <label for="wi-phantom">Assumed phantom-gap share <output id="wi-phantom-out">50%</output></label>
+          <input id="wi-phantom" type="range" min="0" max="1" step="0.05" value="0.5">
+          <label for="wi-recovery">Assumed recovery rate <output id="wi-recovery-out">70%</output></label>
+          <input id="wi-recovery" type="range" min="0.2" max="1" step="0.05" value="0.7">
+          <label for="wi-impact">Assumed impact days <output id="wi-impact-out">3.5 days</output></label>
+          <input id="wi-impact" type="range" min="1" max="30" step="0.5" value="3.5">
+          <label for="wi-labour">Loaded labour cost <output id="wi-labour-out">$0.35/min</output></label>
+          <input id="wi-labour" type="range" min="0.15" max="0.80" step="0.05" value="0.35">
+          <button type="reset" class="reset-button">Reset to base scenario</button>
+        </form>
+        <article class="panel scenario-result" aria-live="polite">
+          <span class="muted" id="wi-mode-label">Re-optimised 7-day greedy plan net value</span>
+          <strong id="scenario-value">—</strong>
+          <p id="scenario-breakdown" class="muted">Loading candidate pool…</p>
+          <div class="table-wrap" style="margin-top:14px">
+            <table id="wi-summary-table">
+              <thead><tr><th>Metric</th><th>Value</th></tr></thead>
+              <tbody></tbody>
+            </table>
+          </div>
+        </article>
+      </div>
+    </section>
+
+    <!-- TAB 8: SCALE -->
+    <section class="tabpanel" id="tab-scale" role="tabpanel">
+      <div class="section-heading">
+        <div><p class="eyebrow">Module 07</p><h2>Chain scale: 1 store to 2,000 stores</h2></div>
+        <p>80M SKU-store rows/day, 1.12B predictions/day, closed-loop exploration, and staged rollout gates.</p>
+      </div>
+      <article class="panel">
+        <h3>End-to-end 2,000-store nightly batch &amp; closed-loop architecture</h3>
+        <svg class="svg-chart" viewBox="0 0 920 145" role="img" aria-label="2000-store architecture diagram">
+          <g font-family="ui-sans-serif,system-ui" font-size="12" text-anchor="middle">
+            <rect x="10" y="25" width="135" height="68" rx="8" fill="#edf6f0" stroke="#145e4a"/>
+            <text x="77" y="53" font-weight="700" fill="#0c4233">1. Ingestion</text>
+            <text x="77" y="72" fill="#5a6b65">2,000 stores · 80M rows</text>
+
+            <line x1="145" y1="59" x2="175" y2="59" stroke="#145e4a" stroke-width="2"/>
+            <rect x="175" y="25" width="145" height="68" rx="8" fill="#edf6f0" stroke="#145e4a"/>
+            <text x="247" y="53" font-weight="700" fill="#0c4233">2. Point-in-time</text>
+            <text x="247" y="72" fill="#5a6b65">20.5 GB/d features</text>
+
+            <line x1="320" y1="59" x2="350" y2="59" stroke="#145e4a" stroke-width="2"/>
+            <rect x="350" y="25" width="150" height="68" rx="8" fill="#edf6f0" stroke="#145e4a"/>
+            <text x="425" y="53" font-weight="700" fill="#0c4233">3. Batch Scoring</text>
+            <text x="425" y="72" fill="#5a6b65">1.12B preds · ~44 vCPU-h</text>
+
+            <line x1="500" y1="59" x2="530" y2="59" stroke="#145e4a" stroke-width="2"/>
+            <rect x="530" y="25" width="175" height="68" rx="8" fill="#edf6f0" stroke="#145e4a"/>
+            <text x="617" y="53" font-weight="700" fill="#0c4233">4. Parallel Store Solvers</text>
+            <text x="617" y="72" fill="#5a6b65">30s SLA + Greedy fallback</text>
+
+            <line x1="705" y1="59" x2="735" y2="59" stroke="#145e4a" stroke-width="2"/>
+            <rect x="735" y="25" width="175" height="68" rx="8" fill="#fff0e4" stroke="#a74b27"/>
+            <text x="822" y="53" font-weight="700" fill="#833d1e">5. Handheld + 5% Explore</text>
+            <text x="822" y="72" fill="#70452f">Aisle-routed · Logs propensity</text>
+
+            <path d="M 822 93 L 822 126 L 247 126 L 247 93" fill="none" stroke="#a74b27" stroke-width="1.5" stroke-dasharray="5 4"/>
+            <text x="535" y="121" font-size="11" fill="#833d1e" font-weight="650">Closed-loop outcome + propensity logging (mitigates MNAR selection collapse)</text>
+          </g>
+        </svg>
+      </article>
+      <div class="grid-2">
+        <article class="panel">
+          <h3>Planning arithmetic &amp; compute budget (unbenchmarked)</h3>
+          <div class="table-wrap">
+            <table>
+              <thead><tr><th>Stage</th><th>Scale sizing assumption</th><th>Est. compute / cost</th></tr></thead>
+              <tbody>
+                <tr><td>Daily scoring input</td><td>2,000 stores × 40,000 SKUs × 32 floats</td><td>80M rows/day (20.48 GB raw)</td></tr>
+                <tr><td>Multi-horizon scoring</td><td>14 horizons × 80M (single-pass model)</td><td>1.12B outputs · 44.4 vCPU-h (~$2.22/d @ $0.05)</td></tr>
+                <tr><td>Per-store CP-SAT / MILP</td><td>2,000 parallel solves × ≤30s cap</td><td>≤16.7 vCPU-h (~$0.83/d)</td></tr>
+                <tr><td>Central labour pool</td><td>Lagrangian master over marginal value curves</td><td>Optional hourly reallocation</td></tr>
+                <tr><td>Exploration allocation</td><td>5% of 240 min = 12 min/store-day</td><td>Prevents self-reinforcing MNAR collapse</td></tr>
+              </tbody>
+            </table>
+          </div>
+        </article>
+        <article class="panel">
+          <h3>Staged rollout &amp; operational guardrails</h3>
+          <ul>
+            <li><strong>Shadow mode:</strong> Verify point-in-time watermarks, zero leakage, solver feasibility, and manager sampling before touching store work.</li>
+            <li><strong>Controlled canary (20+ stores):</strong> Store-level cluster randomization to prevent aisle contamination; preserve compliance &amp; 5% exploration in both arms.</li>
+            <li><strong>Human system safeguards:</strong> Bay-sequenced handheld lists; reconcile completions against posted adjustments; log manager override reasons separately.</li>
+          </ul>
+          <p><a class="text-link" href="../SCALE_AND_ROLLOUT.md">Read full SCALE_AND_ROLLOUT.md ↗</a></p>
+        </article>
+      </div>
+    </section>
+
+    <!-- TAB 9: RESULTS -->
+    <section class="tabpanel" id="tab-results" role="tabpanel">
+      <div class="section-heading">
+        <div><p class="eyebrow">Executive Summary</p><h2>Head-to-head results &amp; illustrative chain case</h2></div>
+        <p>Decision-metric lift over feasible baselines, sensitivity spread, and transparent next-step evidence requirements.</p>
+      </div>
+      <div class="grid-2">
+        <article class="panel">
+          <h3>Policy comparison (7-day horizon, 240 min/day)</h3>
+          <div class="table-wrap"><table id="results-summary-table"></table></div>
+        </article>
+        <article class="panel">
+          <h3>Illustrative sensitivity &amp; 2,000-store extrapolation</h3>
+          <div class="notice notice-warm">
+            <strong>Not a production ROI claim:</strong> At 3.5d assumed impact, net value is negative (<code>-$15.55/wk</code>) though <code>+$23.69/wk</code> better than compliance-only (<code>-$39.24</code>). At 14d persistence, net value swings to <code>+$759.65/wk</code> (which linearly scales to ~$79M/yr across 2,000 stores only if all placeholder assumptions held). This proves <strong>persistence &amp; recovery estimation</strong> is the #1 pre-rollout empirical priority.
+          </div>
+          <p><a class="text-link" href="../PRESENTATION.html">Open 12-slide presentation deck ↗</a></p>
+        </article>
+      </div>
+    </section>
+
+    <!-- VISIBLE LIMITATIONS PANEL (always visible across tabs) -->
+    <section class="limitations-drawer" id="limitations" aria-label="Limitations and caveats">
+      <h3>Key Limitations &amp; Evidence Required Before Production</h3>
+      <ul>
+        <li><strong>Synthetic inventory truth:</strong> M5 provides observed sales only, never stockouts, book on-hand, or gap labels; all gap training and oracle metrics come from our seeded simulator.</li>
+        <li><strong>Model fidelity:</strong> Pure-Python GBDT, DLinear, Bayesian HMM, and TFT-lite run reproducibly without heavy binaries, but full-scale PyTorch/LightGBM hyperparameter tuning on real retailer history remains future work.</li>
+        <li><strong>Assumption sensitivity:</strong> Base 7-day net value swings from <code>-$15.55</code> (3.5d impact) to <code>+$759.65</code> (14d impact); recovery rates and persistence require audited field measurement.</li>
+        <li><strong>Causal validity:</strong> Offline precision@250 and simulated net dollars do not establish incremental store sales; a pre-registered store-randomized canary with 5% exploration is required.</li>
+      </ul>
+    </section>
   </main>
+
   <footer>
-    <span>Perpetual Inventory Challenge · local reviewer dashboard</span>
-    <span>Seed 42 · synthetic gap-risk experiment · see limitations before interpreting</span>
+    <span>Perpetual Inventory Challenge · 9-Tab Decision Review</span>
+    <span>Seed 42 · Synthetic prototype · <a href="../LIMITATIONS.md">LIMITATIONS.md</a> · <a href="../AI_USAGE.md">AI_USAGE.md</a></span>
   </footer>
 </body>
 </html>

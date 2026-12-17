@@ -12,21 +12,19 @@ This repository is a reproducible prototype for the Perpetual Inventory Challeng
 
 ## Prediction and evaluation
 
-- The implemented model is a standard-library logistic-regression baseline for next-day material-gap probability. It does not implement the full 1–14 day target, a conditional signed-gap magnitude model, LightGBM/CatBoost, DLinear, or TFT.
-- Oracle metrics use latent synthetic truth and are not available in a store. Count-observed test metrics describe the selected subset and are not representative population estimates.
-- Brier score and expected calibration error are diagnostics on synthetic data, not evidence of real-world calibration. No prospective or causal evaluation has been run.
+- The standard-library baseline (`gap_model.py`) is logistic regression for next-day material-gap probability (`0.6363` Oracle AP). The expanded model ladder (`model_ladder.py`) adds Pure-Python GBDT (`0.7405` Oracle AP), a discrete Bayesian HMM state filter (`0.2802` AP), Zeng et al. DLinear (`0.6256` AP), Pure-Python TFT-lite (`0.3186` AP, `0.0231` ECE), multi-horizon (`h=1,7,14`) scoring, and signed-gap GBDT regression (`0.859` units MAE), while demand forecasting (`demand_forecasting.py`) adds Croston, SBA, TSB, ETS, and censoring-aware GBDT. Because `lightgbm` and `pytorch-forecasting` are optional external packages not bundled in stdlib, pure-Python GBDT and TFT-lite serve as lightweight reproducible equivalents rather than full GPU-trained deep networks.
+- Oracle metrics use latent synthetic truth and are not available in a store. Count-observed test metrics describe the selected subset and are not representative population estimates; IPW propensity weighting (`0.7177` AP) mitigates but does not eliminate MNAR bias without randomized exploration.
+- Brier score, ECE, and EnbPI-style rolling conformal intervals (`79.82%` coverage at `80%` target) are diagnostics on synthetic data, not evidence of real-world calibration. No prospective or causal evaluation has been run.
 - The candidate features and time boundaries are designed to avoid target-day and post-count leakage in this prototype, but production data pipelines still need point-in-time lineage and auditing.
-- The demand analysis evaluates recorded sales and lacks availability signals for identifying censored demand.
+- M5 demand analysis evaluates recorded sales only and lacks availability signals for identifying censored demand; censoring-aware GBDT is verified only on the synthetic simulator.
 
 ## Count value and optimization
 
-- The base value model uses assumed phantom-gap share (50%), recovery probability (70%), persistence (3.5 days), and placeholder labour rate ($0.35/minute). Sensitivity demonstrates that the plan is highly dependent on these assumptions.
-- Signed gap, conditional gap magnitude, ghost-shortage benefits, category-specific recovery, true remaining impact, and verified lost margin are not modeled.
-- A single next-day risk probability is held constant across the seven-day horizon. Future receipts, promotions, replenishment, demand changes, and count treatment effects are not forecast.
-- The plan enforces aggregate 240-minute daily capacity, setup time, no repeat counts, and a 90-day compliance floor. It does not assign named associates or model staff availability, skills, travel routing, or store-specific schedules.
-- A sensitivity row with solver status `FEASIBLE` is not proven optimal. Read its incumbent together with its bound and gap; do not describe it as the optimum.
-- The browser dashboard's what-if controls revalue the already-selected plan only. They do not rerank items or rerun an optimizer.
-- The objective uses item labor and aisle setup labor once, but omits important value-tree effects. Negative synthetic net value does not establish that counting is economically harmful in a real store.
+- The core HiGHS/CP-SAT report (`day4_optimizer.md`) uses uniform assumed phantom-gap share (50%), recovery probability (70%), persistence (3.5 days), and placeholder labour rate ($0.35/minute). The extensions (`day4_extensions.md`) add category-specific recovery/persistence priors, ghost-shortage carrying/spoilage mitigation, 3-associate skill rostering, aisle routing, and a 120–360 min/day Pareto frontier; these category priors remain assumed placeholders until measured in operations.
+- A sensitivity row or solver run with status `FEASIBLE` (such as CP-SAT at the 30s limit) is not proven optimal. Read its incumbent together with its bound and gap; do not describe it as the optimum.
+- Note on the core `day4_optimizer.md` reproduction: OR-Tools CP-SAT and SciPy/HiGHS MILP require installing `requirements-optimization.txt`; in a pure stdlib environment without those optional binaries, `ExactSolverTests` skip and only the greedy/associate/routing extensions run.
+- The browser dashboard's What-if tab dynamically re-optimizes a feasible **greedy aisle-bundle heuristic** over `reports/day4_candidates.csv` rather than calling an exact MILP/CP-SAT backend live in the browser.
+- Negative synthetic net value under the 3.5-day uniform assumption (`-$15.55`) does not establish that counting is economically harmful in a real store; it demonstrates high sensitivity to persistence and recovery assumptions.
 
 ## Product and operational readiness
 

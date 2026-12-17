@@ -10,7 +10,8 @@ No private retailer dataset or credential was intentionally provided to an exter
 
 - An early version of the gap-model evaluation aligned a same-day label with that day's feature row. That timing could expose post-count state to a pre-count prediction. It was not retained: the target was shifted to the next day, predictors were restricted to the preceding close, and a temporal-boundary test was added.
 - A sensitivity scenario can return a feasible incumbent before its time limit without proving optimality. The report was revised to include solver bound and relative gap, and documentation calls out `FEASIBLE` as distinct from `OPTIMAL`.
-- For Day 5, a browser-side what-if planner that would silently imply an optimized alternative was not used. The implemented controls are explicitly labeled as revaluation of the fixed selected schedule; they do not claim to reoptimize.
+- An initial draft of the Module 03 forecasting summary claimed aggregate error rose during gap periods (`MAE during gap > MAE no gap`). Checking the actual simulator report showed the opposite (`0.712` vs `0.795`) due to category volume mix (low-volume Health & Beauty carrying `26.7%` gaps vs high-volume Dairy carrying `3.2%`). The prose was corrected to report the exact observed mix mechanism.
+- An early version of the browser dashboard only rescaled the fixed selected CSV schedule under what-if assumptions. It was upgraded to dynamically re-optimize a greedy aisle-bundle schedule over `reports/day4_candidates.csv` while explicitly labeling that browser re-optimization uses the greedy heuristic rather than exact MILP.
 
 These are engineering review decisions, not evidence that AI output is inherently correct. Generated code and prose were checked against project files, tests, and reproducible commands. Synthetic metrics and placeholder economic inputs remain clearly labeled.
 

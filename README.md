@@ -2,6 +2,15 @@
 
 A reproducible, single-store prototype for the perpetual inventory challenge: formal problem definition, seeded inventory simulator, M5 sales analysis, gap-risk baseline, count-value assumptions, seven-day optimizer, and local reviewer dashboard. Gap-model results are synthetic evidence only; financial estimates are assumption-driven, not retailer performance or ROI evidence.
 
+## Quick start (two commands, under two minutes)
+
+```bash
+PYTHONPATH=src python3 -m unittest discover -s tests -v
+python3 -m http.server 8000
+```
+
+Then open [http://localhost:8000/app/](http://localhost:8000/app/) for the 9-tab decision dashboard and [http://localhost:8000/PRESENTATION.html](http://localhost:8000/PRESENTATION.html) for the 12-slide review deck. *(Optional exact-solver tests and Day 4 MILP/CP-SAT runs require installing `requirements-optimization.txt` into `.venv`.)*
+
 ## Requirements
 
 - Python 3.10+
@@ -104,38 +113,30 @@ For CP-SAT and MILP integration tests, run the suite in the environment where `r
 
 See [PROBLEM.md](PROBLEM.md) for target, objective, assumptions, and evaluation limits; see [data_dictionary.md](data_dictionary.md) for file and column semantics.
 
-## Day 5: review dashboard and submission materials
+## Day 2–4 extended science modules (standard-library reproducible)
 
-The local dashboard reads the generated Day 3/Day 4 reports and selected plan. It uses no web framework or external chart package. Its what-if controls revalue the selected schedule under changed assumptions; they do **not** re-optimize the plan.
-
-To reproduce the plan and prepare the optional exact-solver tests in an isolated environment:
+Run all additional statistical, forecasting, model-ladder, and optimization-extension pipelines with zero external dependencies:
 
 ```bash
-python3 -m venv .venv
-.venv/bin/python -m pip install -r requirements-optimization.txt
-PYTHONPATH=src .venv/bin/python -m unittest discover -s tests -v
-PYTHONPATH=src .venv/bin/python -m perpetual_inventory.optimize_counts \
-  --output reports/day4_optimizer.md --plan-csv reports/day4_count_plan.csv \
-  --seed 42 --days 730 --skus 1600 --test-days 28 --solver-time-limit 30
+PYTHONPATH=src python3 -m perpetual_inventory.analyze_statistics --output reports/day2_statistics.md --seed 42 --days 730 --skus 1600 --test-days 28
+PYTHONPATH=src python3 -m perpetual_inventory.analyze_demand_forecasting --output reports/day3_demand_forecasting.md --seed 42 --days 730 --skus 1600 --test-days 28
+PYTHONPATH=src python3 -m perpetual_inventory.analyze_model_ladder --output reports/day3_model_ladder.md --seed 42 --days 730 --skus 1600 --test-days 28 --top-k 250
+PYTHONPATH=src python3 -m perpetual_inventory.analyze_optimization_extensions --output reports/day4_extensions.md --seed 42 --days 730 --skus 1600 --test-days 28 --top-k 250
 ```
 
-In another terminal, serve the repository root and open the dashboard:
+## Day 5: 9-tab review dashboard and submission materials
+
+The local 9-tab dashboard (`Problem`, `Data`, `Statistics`, `Forecasting`, `Gap prediction`, `Optimisation`, `What-if`, `Scale`, `Results`, plus a visible `Limitations` panel) reads all generated reports and plan CSVs (`reports/day2_*.md`, `reports/day3_*.md`, `reports/day4_*.md`, `reports/day4_count_plan.csv`, `reports/day4_candidates.csv`, and `data/demo/observed.csv`). Its What-if tab dynamically re-optimizes the feasible 7-day greedy aisle-bundle plan over the scored candidate pool when you vary labour budget, hurdles, recovery, or persistence.
+
+Serve the repository root and open the dashboard:
 
 ```bash
 python3 -m http.server 8000
 ```
 
-Open [http://localhost:8000/app/](http://localhost:8000/app/). The dashboard needs `reports/day3_gap_model.md`, `reports/day4_optimizer.md`, and `reports/day4_count_plan.csv`. Regenerate the Day 3 report if missing:
+Open [http://localhost:8000/app/](http://localhost:8000/app/).
 
-```bash
-PYTHONPATH=src .venv/bin/python -m perpetual_inventory.analyze_gaps \
-  --output reports/day3_gap_model.md --seed 42 --days 730 --skus 1600 \
-  --test-days 28 --top-k 250
-```
-
-Rerun the Day 4 optimizer command above if its report or plan is missing.
-
-The keyboard-navigable [presentation](PRESENTATION.html), [limitations](LIMITATIONS.md), [AI usage record](AI_USAGE.md), and [scale/rollout design](SCALE_AND_ROLLOUT.md) summarize the handoff. Scale and cost figures are planning assumptions that require benchmarking and current provider pricing. See [IMPLEMENTATION_GUIDE.md](IMPLEMENTATION_GUIDE.md) for outstanding modeling and data work.
+The 12-slide keyboard-navigable [presentation](PRESENTATION.html), [limitations](LIMITATIONS.md), [AI usage record](AI_USAGE.md), and [scale/rollout design](SCALE_AND_ROLLOUT.md) complete the handoff. Scale and cost figures are planning assumptions that require benchmarking and current provider pricing. See [IMPLEMENTATION_GUIDE.md](IMPLEMENTATION_GUIDE.md) for project roadmap context.
 
 ## Repository agent skills
 
