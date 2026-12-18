@@ -1,6 +1,6 @@
 # Module 04: Gap-Prediction Model Ladder & TFT Interpretability
 
-Evaluated on `STORE_0001` (`seed=42`, `skus=1600`, `train_count_labels=16670`, `test_oracle_rows=24000`, `test_count_rows=406`, oracle prevalence=`0.1324`). All models run reproducibly using pure-Python implementations (no external PyTorch/LightGBM dependencies required).
+Evaluated on `STORE_0001` (`seed=42`, `skus=1600`, `train_count_labels=16670`, `test_oracle_rows=24000`, `test_count_rows=406`, oracle prevalence=`0.1324`). LightGBM runs when installed; the pure-Python fallback keeps the report reproducible in a standard-library environment.
 
 ## Full Model Ladder (Tier 0 Heuristics -> Tier 1 Tabular -> Tier 2 HMM -> Tier 3 DLinear & TFT-lite)
 
@@ -11,6 +11,7 @@ Evaluated on `STORE_0001` (`seed=42`, `skus=1600`, `train_count_labels=16670`, `
 | 0 · Heuristic | Low book stock | 0.1386 | 0.1501 | 1.13x | $369.55 | n/a | n/a | 0.2071 |
 | 0 · Heuristic | Zero streak / demand | 0.1737 | 0.1931 | 1.46x | $1119.97 | n/a | n/a | 0.2658 |
 | 1 · Tabular | Logistic regression (h=1) | 0.6418 | 0.5331 | 4.03x | $3028.90 | 0.0801 | 0.0602 | 0.6032 |
+| 1 · Tabular | LightGBM (h=1) | 0.8148 | 0.6669 | 5.04x | $3300.21 | 0.0462 | 0.0167 | 0.8168 |
 | 1 · Tabular | GBDT (pure-Python, h=1) | 0.7405 | 0.5949 | 4.49x | $3194.84 | 0.0597 | 0.0404 | 0.7090 |
 | 2 · State-Est | Bayesian HMM filter (state-est) | 0.2802 | 0.3405 | 2.57x | $2305.24 | 0.1830 | 0.1751 | 0.3500 |
 | 3 · Linear | DLinear check (Zeng et al.) | 0.6256 | 0.5229 | 3.95x | $2997.35 | 0.0775 | 0.0478 | 0.5366 |
@@ -26,7 +27,7 @@ Evaluated on `STORE_0001` (`seed=42`, `skus=1600`, `train_count_labels=16670`, `
 
 ## Signed-gap regression (E[G] in units) & Unseen-SKU cold-start check
 
-- **GBDT signed-gap regressor:** MAE=`0.859` units, RMSE=`2.235` units, sign accuracy on non-zero gaps=`70.4%`.
+- **LightGBM signed-gap regressor:** MAE=`0.675` units, RMSE=`1.824` units, sign accuracy on non-zero gaps=`81.7%`.
 - **Unseen-SKU holdout (10% SKUs withheld from training):** GBDT AP=`0.7991`, TFT-lite AP=`0.3807`.
 
 ## ADI/CV² segment breakdown (Oracle AP)
