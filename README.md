@@ -11,10 +11,113 @@ python3 -m http.server 8000
 
 Then open [http://localhost:8000/app/](http://localhost:8000/app/) for the 9-tab decision dashboard and [http://localhost:8000/PRESENTATION.html](http://localhost:8000/PRESENTATION.html) for the 12-slide review deck. *(Optional exact-solver tests and Day 4 MILP/CP-SAT runs require installing `requirements-optimization.txt` into `.venv`.)*
 
+## Complete end-to-end run
+
+Run all commands from the repository root. The standard-library path reproduces the simulator, reports, tests, dashboard, and deck without external packages.
+
+### 1. Create the local environment
+
+```bash
+python3 -m venv .venv
+.venv/bin/python -m pip install --upgrade pip
+```
+
+If `python3 -m venv` reports that `ensurepip` or `python3-venv` is unavailable, use your system Python package manager to install the matching `python3-venv` package, then recreate `.venv`.
+
+### 2. Run the complete standard-library pipeline
+
+```bash
+PYTHONPATH=src .venv/bin/python -m unittest discover -s tests -v
+PYTHONPATH=src .venv/bin/python -m perpetual_inventory.generate \
+  --output-dir data/demo --seed 42 --weeks 2 --skus 20
+PYTHONPATH=src .venv/bin/python -m perpetual_inventory.analyze_statistics \
+  --output reports/day2_statistics.md --seed 42 --days 730 --skus 1600 --test-days 28
+PYTHONPATH=src .venv/bin/python -m perpetual_inventory.analyze_demand_forecasting \
+  --output reports/day3_demand_forecasting.md --seed 42 --days 730 --skus 1600 --test-days 28
+PYTHONPATH=src .venv/bin/python -m perpetual_inventory.analyze_gaps \
+  --output reports/day3_gap_model.md --seed 42 --days 730 --skus 1600 --test-days 28 --top-k 250
+PYTHONPATH=src .venv/bin/python -m perpetual_inventory.analyze_model_ladder \
+  --output reports/day3_model_ladder.md --seed 42 --days 730 --skus 1600 --test-days 28 --top-k 250
+PYTHONPATH=src .venv/bin/python -m perpetual_inventory.analyze_optimization_extensions \
+  --output reports/day4_extensions.md --seed 42 --days 730 --skus 1600 --test-days 28 --top-k 250
+```
+
+This path does not run CP-SAT or HiGHS; those exact-solver tests are skipped until `requirements-optimization.txt` is installed.
+
+### 3. Add LightGBM and exact optimization
+
+Install the optional model and solver dependencies:
+
+```bash
+.venv/bin/python -m pip install -r requirements-models.txt
+.venv/bin/python -m pip install -r requirements-optimization.txt
+```
+
+Then rerun the model ladder and exact plan comparison:
+
+```bash
+PYTHONPATH=src .venv/bin/python -m perpetual_inventory.analyze_model_ladder \
+  --output reports/day3_model_ladder.md --seed 42 --days 730 --skus 1600 --test-days 28 --top-k 250
+PYTHONPATH=src .venv/bin/python -m perpetual_inventory.optimize_counts \
+  --output reports/day4_optimizer.md --plan-csv reports/day4_count_plan.csv \
+  --seed 42 --days 730 --skus 1600 --test-days 28 --solver-time-limit 30
+PYTHONPATH=src .venv/bin/python -m unittest discover -s tests -v
+```
+
+The optimizer writes a feasibility table, sensitivity rows, a 149-count demo plan in the current seeded report, and the solver status/bound/gap. A `FEASIBLE` status is not an optimality claim.
+
+### 4. Launch the reviewer-facing outputs
+
+```bash
+.venv/bin/python -m http.server 8000
+```
+
+Open:
+
+- Dashboard: `http://localhost:8000/app/`
+- Deck: `http://localhost:8000/PRESENTATION.html`
+
+Stop the server with `Ctrl+C`.
+
+## Generated output map
+
+| Path | Purpose |
+|---|---|
+| `data/demo/observed.csv` | Model-eligible demo observations |
+| `data/demo/truth.csv` | Latent truth; evaluator-only |
+| `reports/day2_statistics.md` | Statistical simulations and calibration diagnostics |
+| `reports/day3_demand_forecasting.md` | Demand forecasting ladder |
+| `reports/day3_gap_model.md` | Leakage-safe gap baseline |
+| `reports/day3_model_ladder.md` | Heuristic, logistic, LightGBM/pure-Python GBDT, HMM, DLinear, and TFT-lite ladder |
+| `reports/day4_count_plan.csv` | Concrete selected seven-day SKU count list |
+| `reports/day4_optimizer.md` | Baseline, greedy, CP-SAT, HiGHS MILP, and sensitivity comparison |
+| `reports/day4_extensions.md` | Associate routing, Pareto, and category/ghost-shortage extensions |
+| `app/` | Local nine-tab reviewer dashboard |
+| `PRESENTATION.html` | Local 12-slide keyboard-navigable deck |
+
+## One-command demo alternatives
+
+For the smallest data smoke test:
+
+```bash
+PYTHONPATH=src .venv/bin/python -m perpetual_inventory.generate \
+  --output-dir /tmp/perpetual-inventory-demo --seed 42 --days 14 --skus 20
+```
+
+For a full synthetic run with only standard-library dependencies:
+
+```bash
+PYTHONPATH=src .venv/bin/python -m perpetual_inventory.analyze_model_ladder \
+  --output reports/day3_model_ladder.md --seed 42 --days 730 --skus 1600 --test-days 28 --top-k 250
+```
+
+For model and solver diagnostics, use the commands in [Complete end-to-end run](#complete-end-to-end-run).
+
 ## Requirements
 
 - Python 3.10+
 - The simulator and analysis commands use the Python standard library. The Day 4 exact solvers are optional dependencies.
+- LightGBM dependencies are optional; install `requirements-models.txt` for the dependency-backed model ladder.
 
 ## Generate the demo data
 

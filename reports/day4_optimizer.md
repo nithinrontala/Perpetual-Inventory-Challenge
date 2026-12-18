@@ -24,13 +24,13 @@ The do-nothing reference has $0 count value but is infeasible when any SKU is du
 |---|---|---:|---:|---:|---:|---:|---:|---:|---:|
 | Do nothing (reference) | INFEASIBLE | 0 | 70 / 0 | 0.00 | n/a | 0.00 | n/a | n/a | n/a |
 | Compliance only | FEASIBLE | 70 | 70 / 70 | -39.24 | -10.68 | 192.89 | 0.005 | n/a | n/a |
-| Random | FEASIBLE | 110 | 70 / 70 | -24.47 | -5.17 | 239.92 | 0.020 | n/a | n/a |
-| ABC rotation | FEASIBLE | 114 | 70 / 70 | -26.07 | -5.33 | 239.98 | 0.026 | n/a | n/a |
-| Top probability | FEASIBLE | 107 | 70 / 70 | -23.15 | -4.83 | 239.65 | 0.054 | n/a | n/a |
-| Top expected net value | FEASIBLE | 110 | 70 / 70 | -20.85 | -4.36 | 239.44 | 0.041 | n/a | n/a |
-| Greedy marginal value | FEASIBLE | 108 | 70 / 70 | -21.35 | -4.60 | 240.00 | 0.265 | n/a | n/a |
-| CP-SAT | FEASIBLE | 108 | 70 / 70 | -21.35 | -4.60 | 240.00 | 30.793 | 8.14 | 1.3813 |
-| MILP / HiGHS | OPTIMAL | 149 | 70 / 70 | -15.55 | -2.46 | 239.84 | 0.319 | -15.55 | 0.0000 |
+| Random | FEASIBLE | 110 | 70 / 70 | -24.47 | -5.17 | 239.92 | 0.021 | n/a | n/a |
+| ABC rotation | FEASIBLE | 114 | 70 / 70 | -26.07 | -5.33 | 239.98 | 0.019 | n/a | n/a |
+| Top probability | FEASIBLE | 107 | 70 / 70 | -23.15 | -4.83 | 239.65 | 0.018 | n/a | n/a |
+| Top expected net value | FEASIBLE | 110 | 70 / 70 | -20.85 | -4.36 | 239.44 | 0.021 | n/a | n/a |
+| Greedy marginal value | FEASIBLE | 108 | 70 / 70 | -21.35 | -4.60 | 240.00 | 0.390 | n/a | n/a |
+| CP-SAT | FEASIBLE | 108 | 70 / 70 | -21.35 | -4.60 | 240.00 | 31.285 | 8.14 | 1.3813 |
+| MILP / HiGHS | OPTIMAL | 149 | 70 / 70 | -15.55 | -2.46 | 239.84 | 0.447 | -15.55 | 0.0000 |
 
 ## Sensitivity to value assumptions
 
@@ -38,15 +38,15 @@ Each row reruns the HiGHS MILP with one assumption changed and the other two hel
 
 | Changed assumption | Value | Status | Counts | Discretionary | Net expected value ($) | Best bound ($) | Gap | Solve seconds |
 |---|---:|---|---:|---:|---:|---:|---:|---:|
-| impact days | 3.50 | OPTIMAL | 149 | 79 | -15.55 | -15.55 | 0.0000 | 0.319 |
-| impact days | 14.00 | FEASIBLE | 791 | 721 | 759.65 | 773.05 | 0.0176 | 30.216 |
-| impact days | 30.00 | FEASIBLE | 783 | 713 | 2255.24 | 2328.77 | 0.0326 | 30.433 |
-| phantom share | 0.25 | OPTIMAL | 81 | 11 | -56.01 | -56.01 | 0.0000 | 0.231 |
-| phantom share | 0.50 | OPTIMAL | 149 | 79 | -15.55 | -15.55 | 0.0000 | 0.319 |
-| phantom share | 0.75 | OPTIMAL | 289 | 219 | 62.63 | 62.83 | 0.0032 | 0.353 |
-| recovery probability | 0.40 | OPTIMAL | 86 | 16 | -51.99 | -51.99 | 0.0000 | 0.222 |
-| recovery probability | 0.70 | OPTIMAL | 149 | 79 | -15.55 | -15.55 | 0.0000 | 0.319 |
-| recovery probability | 1.00 | OPTIMAL | 260 | 190 | 49.02 | 49.04 | 0.0004 | 1.953 |
+| impact days | 3.50 | OPTIMAL | 149 | 79 | -15.55 | -15.55 | 0.0000 | 0.447 |
+| impact days | 14.00 | FEASIBLE | 791 | 721 | 759.65 | 773.05 | 0.0176 | 30.382 |
+| impact days | 30.00 | FEASIBLE | 783 | 713 | 2255.24 | 2328.77 | 0.0326 | 30.375 |
+| phantom share | 0.25 | OPTIMAL | 81 | 11 | -56.01 | -56.01 | 0.0000 | 0.301 |
+| phantom share | 0.50 | OPTIMAL | 149 | 79 | -15.55 | -15.55 | 0.0000 | 0.447 |
+| phantom share | 0.75 | OPTIMAL | 289 | 219 | 62.63 | 62.83 | 0.0032 | 0.434 |
+| recovery probability | 0.40 | OPTIMAL | 86 | 16 | -51.99 | -51.99 | 0.0000 | 0.279 |
+| recovery probability | 0.70 | OPTIMAL | 149 | 79 | -15.55 | -15.55 | 0.0000 | 0.447 |
+| recovery probability | 1.00 | OPTIMAL | 260 | 190 | 49.02 | 49.04 | 0.0004 | 2.182 |
 
 ## Selected plan: MILP / HiGHS
 

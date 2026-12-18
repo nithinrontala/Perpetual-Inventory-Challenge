@@ -78,6 +78,62 @@ def _sigmoid(x: float) -> float:
     return 1.0 / (1.0 + math.exp(-x))
 
 
+def _fit_lightgbm_classifier(
+    features: list[list[float]],
+    labels: list[int],
+    seed: int,
+) -> object | None:
+    try:
+        import lightgbm as lgb
+    except ImportError:
+        return None
+
+    model = lgb.LGBMClassifier(
+        objective="binary",
+        n_estimators=300,
+        learning_rate=0.05,
+        num_leaves=31,
+        max_depth=-1,
+        min_child_samples=20,
+        subsample=0.9,
+        colsample_bytree=0.9,
+        reg_lambda=1.0,
+        random_state=seed,
+        verbosity=-1,
+        n_jobs=-1,
+    )
+    model.fit(features, labels)
+    return model
+
+
+def _fit_lightgbm_regressor(
+    features: list[list[float]],
+    targets: list[float],
+    seed: int,
+) -> object | None:
+    try:
+        import lightgbm as lgb
+    except ImportError:
+        return None
+
+    model = lgb.LGBMRegressor(
+        objective="regression",
+        n_estimators=300,
+        learning_rate=0.05,
+        num_leaves=31,
+        max_depth=-1,
+        min_child_samples=20,
+        subsample=0.9,
+        colsample_bytree=0.9,
+        reg_lambda=1.0,
+        random_state=seed,
+        verbosity=-1,
+        n_jobs=-1,
+    )
+    model.fit(features, targets)
+    return model
+
+
 def _fit_dlinear(
     seq_features: list[list[float]],
     labels: list[int],
@@ -460,6 +516,15 @@ def run_model_ladder(config: SimulationConfig, *, test_days: int = 28, top_k: in
     log_h7 = fit_logistic_regression(train_x, train_y_h7)
     log_h14 = fit_logistic_regression(train_x, train_y_h14)
 
+    lightgbm_h1 = _fit_lightgbm_classifier(train_x, train_y, config.seed)
+    lightgbm_h7 = _fit_lightgbm_classifier(train_x, train_y_h7, config.seed)
+    lightgbm_h14 = _fit_lightgbm_classifier(train_x, train_y_h14, config.seed)
+    lightgbm_signed = _fit_lightgbm_regressor(
+        train_x,
+        [float(value) for value in train_gap_units],
+        config.seed,
+    )
+
     gbdt_h1 = PurePythonGBDTRegressor(n_trees=10, learning_rate=0.20, max_depth=3)
     gbdt_h1.fit(train_x, [float(y) for y in train_y])
     gbdt_h7 = PurePythonGBDTRegressor(n_trees=8, learning_rate=0.20, max_depth=3)
@@ -490,6 +555,10 @@ def run_model_ladder(config: SimulationConfig, *, test_days: int = 28, top_k: in
         scores["Low book stock"].append(float(r["heur_low_book"]))
         scores["Zero streak / demand"].append(float(r["heur_zero"]))
         scores["Logistic regression (h=1)"].append(log_h1.predict_probability(feat))
+        if lightgbm_h1 is not None:
+            scores["LightGBM (h=1)"].append(
+                float(lightgbm_h1.predict_proba([feat])[0][1])
+            )
         scores["GBDT (pure-Python, h=1)"].append(min(0.99, max(0.01, gbdt_h1.predict(feat))))
         scores["Bayesian HMM filter (state-est)"].append(min(0.99, max(0.01, float(r["hmm_p"]))))
 
@@ -504,24 +573,34 @@ def run_model_ladder(config: SimulationConfig, *, test_days: int = 28, top_k: in
         scores["TFT-lite (VSN + attention)"].append(tft.predict_probability(tft_g, cat))
 
         scores_h7["log"].append(log_h7.predict_probability(feat))
+        if lightgbm_h7 is not None:
+            scores_h7["lightgbm"].append(
+                float(lightgbm_h7.predict_proba([feat])[0][1])
+            )
         scores_h7["gbdt"].append(min(0.99, max(0.01, gbdt_h7.predict(feat))))
         scores_h7["tft"].append(tft.predict_probability(tft_g, cat))
 
         scores_h14["log"].append(log_h14.predict_probability(feat))
+        if lightgbm_h14 is not None:
+            scores_h14["lightgbm"].append(
+                float(lightgbm_h14.predict_proba([feat])[0][1])
+            )
         scores_h14["gbdt"].append(min(0.99, max(0.01, gbdt_h14.predict(feat))))
         scores_h14["tft"].append(tft.predict_probability(tft_g, cat))
 
-        signed_preds.append(gbdt_signed.predict(feat) if False else 0.0)  # compute raw signed prediction below
     # Recompute signed preds properly (PurePythonGBDTRegressor.predict clamps at 0; use raw sum for signed)
     signed_preds = []
     for r in test_records:
         feat = r["features"]
         assert isinstance(feat, list)
-        val = gbdt_signed.base_score
-        from perpetual_inventory.demand_forecasting import _predict_tree
-        for tr in gbdt_signed.trees:
-            val += gbdt_signed.learning_rate * _predict_tree(tr, feat)
-        signed_preds.append(val)
+        if lightgbm_signed is not None:
+            signed_preds.append(float(lightgbm_signed.predict([feat])[0]))
+        else:
+            val = gbdt_signed.base_score
+            from perpetual_inventory.demand_forecasting import _predict_tree
+            for tr in gbdt_signed.trees:
+                val += gbdt_signed.learning_rate * _predict_tree(tr, feat)
+            signed_preds.append(val)
 
     y_true = [int(r["h1"]) for r in test_records]
     prevalence = statistics.fmean(y_true)
@@ -564,6 +643,11 @@ def run_model_ladder(config: SimulationConfig, *, test_days: int = 28, top_k: in
         ("0 · Heuristic", "Low book stock", False),
         ("0 · Heuristic", "Zero streak / demand", False),
         ("1 · Tabular", "Logistic regression (h=1)", True),
+        *(
+            (("1 · Tabular", "LightGBM (h=1)", True),)
+            if lightgbm_h1 is not None
+            else ()
+        ),
         ("1 · Tabular", "GBDT (pure-Python, h=1)", True),
         ("2 · State-Est", "Bayesian HMM filter (state-est)", True),
         ("3 · Linear", "DLinear check (Zeng et al.)", True),
@@ -632,7 +716,14 @@ def run_model_ladder(config: SimulationConfig, *, test_days: int = 28, top_k: in
         prevalence=prevalence,
         ladder=ladder,
         horizons=horizons,
-        signed_gap=SignedGapMetrics("GBDT signed-gap regressor", signed_mae, signed_rmse, dir_acc),
+        signed_gap=SignedGapMetrics(
+            "LightGBM signed-gap regressor"
+            if lightgbm_signed is not None
+            else "Pure-Python GBDT signed-gap regressor",
+            signed_mae,
+            signed_rmse,
+            dir_acc,
+        ),
         tft_variable_weights=vsn_rows,
         tft_temporal_attention=tuple(tft.temporal_attention()),
         quadrant_ap=tuple(quadrant_ap),
@@ -648,7 +739,7 @@ def write_model_ladder_report(path: Path, report: ModelLadderReport) -> None:
             f"Evaluated on `STORE_0001` (`seed={report.seed}`, `skus={report.sku_count}`, "
             f"`train_count_labels={report.train_labels}`, `test_oracle_rows={report.test_oracle_rows}`, "
             f"`test_count_rows={report.test_count_rows}`, oracle prevalence=`{report.prevalence:.4f}`). "
-            "All models run reproducibly using pure-Python implementations (no external PyTorch/LightGBM dependencies required).\n\n"
+            "LightGBM runs when installed; the pure-Python fallback keeps the report reproducible in a standard-library environment.\n\n"
         )
         f.write("## Full Model Ladder (Tier 0 Heuristics -> Tier 1 Tabular -> Tier 2 HMM -> Tier 3 DLinear & TFT-lite)\n\n")
         f.write("| Tier | Model | Oracle AP | Precision@250 | Lift vs Random | $/risk captured @250 | Brier | 10-bin ECE | Count-obs AP |\n")
